@@ -1,0 +1,12 @@
+{
+  "id": "mathe",
+  "repo": "t-pohl/websiten-mathe",
+  "basis_url": "https://t-pohl.github.io/websiten-mathe/",
+  "titel": "Mathematik im Unterricht",
+  "app_name": "Mathematik",
+  "untertitel": "Tafelbilder und Simulationen aus dem Unterricht",
+  "fach_ordner": "Mathematik",
+  "lizenzen": [
+    "Tafelbilder enthalten Darstellung und Simulationen des Interaktiven Lehrbuchs (informatik-buch.info)."
+  ]
+}

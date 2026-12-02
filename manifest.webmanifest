@@ -1,0 +1,24 @@
+{
+  "id": "./",
+  "name": "Mathematik im Unterricht",
+  "short_name": "Mathematik",
+  "description": "Tafelbilder und Simulationen aus dem Unterricht, auch offline",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f8fa",
+  "theme_color": "#1b1f24",
+  "icons": [
+    {
+      "src": "images/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "images/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

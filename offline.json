@@ -1,0 +1,53 @@
+{
+ "version": "fc8a0f59a2b4d3fa",
+ "dateien": [
+  {
+   "url": "",
+   "hash": "632f862c5e681076",
+   "bytes": 1839,
+   "art": "uebersicht"
+  },
+  {
+   "url": "images/apple-touch-icon.png",
+   "hash": "37b1a9904c901837",
+   "bytes": 10807,
+   "art": "datei"
+  },
+  {
+   "url": "images/apple-touch-icon.svg",
+   "hash": "67df95c71aec81c8",
+   "bytes": 1952,
+   "art": "datei"
+  },
+  {
+   "url": "images/favicon-32.png",
+   "hash": "785d3094fa5a7c59",
+   "bytes": 1003,
+   "art": "datei"
+  },
+  {
+   "url": "images/favicon.svg",
+   "hash": "1bd31f2f527b45b3",
+   "bytes": 711,
+   "art": "datei"
+  },
+  {
+   "url": "manifest.webmanifest",
+   "hash": "3b0e964a966dc5fb",
+   "bytes": 535,
+   "art": "datei"
+  },
+  {
+   "url": "offline.js",
+   "hash": "9d548133c712c434",
+   "bytes": 10263,
+   "art": "datei"
+  },
+  {
+   "url": "stil.css",
+   "hash": "f3b6db7c0c95e0d1",
+   "bytes": 4917,
+   "art": "datei"
+  }
+ ]
+}
