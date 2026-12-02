@@ -30,7 +30,8 @@ Alle Seiten werden auf dem Gerät gespeichert und starten danach immer sofort au
 - `sw.js` speichert alles aus `offline.json`, prüft SHA-256 und lädt später nur Geändertes nach. Ist eine geöffnete
   Seite inzwischen neuer, erscheint „Neue Version · Neu laden“ (die Folie bleibt erhalten).
 - `offline.js` steht in jeder Seite: „✓ offline“ an den Kacheln, Statuszeile auf den Übersichten,
-  in der App ein ⌂-Knopf zurück zur Übersicht.
+  in der App in Tafelbildern ein ⌂-Knopf links vor den Reitern (3 s gedrückt halten) zurück zur Übersicht;
+  Simulationen für SuS haben keinen.
 - Jede Site hat ihren eigenen Speicher (Name aus der Adresse), obwohl alle Sites auf `t-pohl.github.io` liegen.
 
 **Einrichtung (einmal pro iPad):** Startseite in Safari öffnen → Teilen → Zum Home-Bildschirm → „Als Web-App öffnen“

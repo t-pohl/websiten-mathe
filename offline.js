@@ -4,7 +4,9 @@
  *
  * Jede Seite (per werkzeug/seite.py bauen eingesetzt):
  *   - Hinweis "Neue Version · Neu laden", wenn der Abgleich eine neuere Fassung dieser Seite gespeichert hat
- *   - nur in der Home-Bildschirm-App: Knopf zurueck zur Uebersicht (die App hat keine Zurueck-Taste)
+ *   - nur in der Home-Bildschirm-App und nur in Tafelbildern (Kopfzeile mit Folienreitern): Knopf zurueck zur
+ *     Uebersicht (die App hat keine Zurueck-Taste), ganz links vor den Reitern, wirkt erst nach 3 s Gedrueckthalten.
+ *     Reine Simulationen fuer SuS bekommen keinen Knopf.
  * Uebersichtsseiten (<body data-uebersicht>):
  *   - "✓ offline" an jeder Kachel, deren Seiten vollstaendig gespeichert sind
  *   - Statuszeile mit Fortschritt und Knopf "Jetzt aktualisieren"
@@ -91,33 +93,66 @@
     document.body.appendChild(pille);
   }
 
-  /* ------------------------------------------------------------ Knopf zur Uebersicht (nur App) */
+  /* ------------------------------------------------------------ Knopf zur Uebersicht (nur App, nur Tafelbild) */
 
-  if (app && !uebersicht) {
+  // Nur Tafelbilder (Kopfzeile mit Folienreitern) bekommen den Knopf; reine Simulationen fuer SuS nicht, damit
+  // niemand versehentlich die Seite verlaesst. Er sitzt ganz links vor dem ersten Reiter und fuehrt erst nach
+  // HALTEN_MS Gedrueckthalten zur Uebersicht; ein Ring um das Haus schliesst sich dabei.
+  const HALTEN_MS = 3000;
+  const kopf = document.querySelector('.folien-kopf');
+  const reiter = kopf && kopf.querySelector('.folien-reiter');
+  if (app && !uebersicht && reiter) {
     stilEinsetzen();
     const ziel = new URL('../', location.href).href;
-    const svg = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke="currentColor" ' +
-      'stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>' +
-      '<path d="M10 20v-6h4v6"/></g></svg>';
-    const werkzeuge = document.querySelector('.folien-werkzeuge');
-    if (werkzeuge) {
-      const knopf = document.createElement('button');
-      knopf.type = 'button';
-      knopf.className = 'folien-heim';
-      knopf.title = 'Zur Übersicht';
-      knopf.setAttribute('aria-label', 'Zur Übersicht');
-      knopf.innerHTML = svg;
-      knopf.addEventListener('click', () => { location.href = ziel; });
-      werkzeuge.appendChild(knopf);
-    } else {
-      const link = document.createElement('a');
-      link.className = 'offline-heim';
-      link.href = ziel;
-      link.title = 'Zur Übersicht';
-      link.setAttribute('aria-label', 'Zur Übersicht');
-      link.innerHTML = svg;
-      document.body.appendChild(link);
+    const umfang = (2 * Math.PI * 21).toFixed(2);
+    const knopf = document.createElement('button');
+    knopf.type = 'button';
+    knopf.className = 'folien-heim';
+    knopf.title = 'Zur Übersicht (3 Sekunden gedrückt halten)';
+    knopf.setAttribute('aria-label', 'Zur Übersicht (3 Sekunden gedrückt halten)');
+    knopf.style.setProperty('--umfang', umfang);
+    knopf.innerHTML = '<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">' +
+      '<circle class="folien-heim-spur" cx="24" cy="24" r="21"/>' +
+      `<circle class="folien-heim-ring" cx="24" cy="24" r="21" stroke-dasharray="${umfang}"/>` +
+      '<g transform="translate(12 12)" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" ' +
+      'stroke-linecap="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></g></svg>' +
+      '<span class="folien-heim-hinweis" role="status"></span>';
+    const hinweis = knopf.querySelector('.folien-heim-hinweis');
+    let uhr = null, hinweisUhr = null;
+
+    function starten() {
+      if (uhr) return;
+      hinweis.classList.remove('sichtbar');
+      knopf.classList.add('halten');
+      uhr = setTimeout(() => { uhr = null; location.href = ziel; }, HALTEN_MS);
     }
+    function abbrechen() {
+      if (!uhr) return;
+      clearTimeout(uhr);
+      uhr = null;
+      knopf.classList.remove('halten');
+      hinweis.textContent = 'Zum Verlassen 3 s gedrückt halten';
+      hinweis.classList.add('sichtbar');
+      clearTimeout(hinweisUhr);
+      hinweisUhr = setTimeout(() => hinweis.classList.remove('sichtbar'), 2000);
+    }
+    knopf.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      try { knopf.setPointerCapture(e.pointerId); } catch (_) { /* Zeiger schon weg */ }
+      starten();
+    });
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) knopf.addEventListener(t, abbrechen);
+    knopf.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      e.stopPropagation();             // folien.js blaettert sonst mit der Leertaste
+      if (!e.repeat) starten();
+    });
+    knopf.addEventListener('keyup', e => { if (e.key === 'Enter' || e.key === ' ') abbrechen(); });
+    knopf.addEventListener('blur', abbrechen);
+    knopf.addEventListener('contextmenu', e => e.preventDefault());
+    kopf.insertBefore(knopf, kopf.firstChild);
   }
 
   /* ------------------------------------------------------------ Uebersichten */
@@ -223,9 +258,25 @@
 .offline-pille button { border: 0; cursor: pointer; font: inherit; border-radius: 999px; }
 .offline-pille-laden { background: #4fe0dc; color: #1b1f24; padding: .4rem .9rem; }
 .offline-pille-zu { background: transparent; color: #c3ccd4; padding: .4rem .6rem; }
-.offline-heim { position: fixed; left: max(.6rem, env(safe-area-inset-left)); bottom: max(.6rem, env(safe-area-inset-bottom));
-  z-index: 2147482000; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px;
-  border-radius: 50%; background: rgba(27,31,36,.85); color: #fff; box-shadow: 0 3px 10px rgba(0,0,0,.25); }`;
+.folien-heim { position: relative; flex: none; align-self: center; margin-bottom: .4rem; padding: 0; border: 0;
+  background: transparent; color: #d7e6ea; cursor: pointer; border-radius: 50%; display: inline-flex;
+  touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent; }
+.folien-heim:hover, .folien-heim.halten { color: #fff; background: rgba(255,255,255,.12); }
+.folien-heim:focus-visible { outline: 3px solid #4fe0dc; outline-offset: -3px; }
+.folien-heim svg { display: block; }
+.folien-heim circle { fill: none; stroke-width: 3; }
+.folien-heim-spur { stroke: transparent; }
+.folien-heim.halten .folien-heim-spur { stroke: rgba(255,255,255,.18); }
+.folien-heim-ring { stroke: #4fe0dc; stroke-linecap: round; stroke-dashoffset: var(--umfang); transform: rotate(-90deg);
+  transform-origin: 50% 50%; transition: none; }
+.folien-heim.halten .folien-heim-ring { stroke-dashoffset: 0; transition: stroke-dashoffset 3s linear; }
+.folien-heim-hinweis { position: absolute; left: 0; top: calc(100% + .45rem); z-index: 3100; white-space: nowrap;
+  padding: .35rem .7rem; border-radius: 8px; background: #1b1f24; color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.3);
+  font: 600 .9rem/1.2 'Segoe UI', system-ui, sans-serif; opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity .2s, visibility .2s; }
+.folien-heim-hinweis.sichtbar { opacity: 1; visibility: visible; }
+.folien-kopf.stift-an .folien-heim { display: none; }`;
     document.head.appendChild(s);
   }
 }());
