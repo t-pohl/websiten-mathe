@@ -1,1 +1,23 @@
-{"klassen": []}
+{
+  "klassen": [
+    {
+      "id": "8",
+      "titel": "Klasse 8",
+      "reihen": [
+        {
+          "id": "terme",
+          "titel": "Terme",
+          "seiten": [
+            {
+              "id": "terme-2026-12-03",
+              "titel": "Multiplikation von Summen",
+              "beschreibung": "Puzzeln und Übungen",
+              "datum": "2026-12-03",
+              "art": "tafelbild"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

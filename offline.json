@@ -1,11 +1,29 @@
 {
- "version": "fc8a0f59a2b4d3fa",
+ "version": "c8de36099d62eef2",
  "dateien": [
   {
    "url": "",
-   "hash": "632f862c5e681076",
-   "bytes": 1839,
+   "hash": "62174219bc0b9717",
+   "bytes": 2127,
    "art": "uebersicht"
+  },
+  {
+   "url": "8/",
+   "hash": "3f75c9fa63e077f0",
+   "bytes": 1505,
+   "art": "uebersicht"
+  },
+  {
+   "url": "8/terme/",
+   "hash": "a0b822efefe71841",
+   "bytes": 1620,
+   "art": "uebersicht"
+  },
+  {
+   "url": "8/terme/terme-2026-12-03/",
+   "hash": "6d2a106580cea938",
+   "bytes": 356153,
+   "art": "seite"
   },
   {
    "url": "images/apple-touch-icon.png",
