@@ -255,8 +255,8 @@
   // theme-color, Manifest und Anzeigemodus spielen keine Rolle. Unsere Kopfzeilen sind deckend, aber nicht fixed
   // (sticky ginge nicht: eigener Stapelkontext, der Stift-Knopf laege bei Laser an unter der Laser-Flaeche).
   // Darum dieser Streifen: fixed, 11 px, Farbe von dem, was oben liegt, aber unsichtbar (background-clip: text ohne
-  // Text) und nicht anklickbar. Quelle: github.com/rexdotsh/ios-pwa-top-blur (dort nur auf dem iPhone geprueft;
-  // fuers iPad gibt es in WebKit einen eigenen Zweig - ob es dort wirkt, zeigt nur das Geraet).
+  // Text) und nicht anklickbar. Quelle: github.com/rexdotsh/ios-pwa-top-blur (dort nur auf dem iPhone geprueft).
+  // Auf dem iPad (iPadOS 26, App vom Home-Bildschirm) am 3.12.2026 bestaetigt: Unschaerfe weg, Statusleiste einfarbig.
   function oberkante() {
     const deckend = el => {
       for (; el && el.nodeType === 1; el = el.parentElement) {
