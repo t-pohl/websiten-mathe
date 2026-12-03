@@ -2160,6 +2160,9 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   bereich.insertBefore(markerFlaeche, flaeche);
   const mctx = markerFlaeche.getContext('2d');
   const MARKER_DECKUNG = .5;
+  // Gleiche Farbe deckt sich nicht ab: Markierungen einer Farbe werden erst auf einem Puffer vereinigt, dann werden nur
+  // die verschiedenen Farben multipliziert. Zwei gelbe Striche bleiben an der Kreuzung gelb, Gelb ueber Blau wird gruenlich.
+  const puffer = document.createElement('canvas'), pctx = puffer.getContext('2d');
   const markerFarbe = hex => {
     const n = parseInt(hex.slice(1), 16), k = [n >> 16, (n >> 8) & 255, n & 255];
     return `rgb(${k.map(c => Math.round(255 - MARKER_DECKUNG * (255 - c))).join(',')})`;
@@ -2262,14 +2265,15 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   function groesse() {
     W = bereich.clientWidth || 1; H = bereich.clientHeight || 1;
     const r = Math.min((window.devicePixelRatio || 1) * zoom(), Math.max(1, Math.sqrt(12e6 / (W * H))));
-    flaeche.width = markerFlaeche.width = Math.round(W * r); flaeche.height = markerFlaeche.height = Math.round(H * r);
-    ctx.setTransform(r, 0, 0, r, 0, 0); mctx.setTransform(r, 0, 0, r, 0, 0);
+    flaeche.width = markerFlaeche.width = puffer.width = Math.round(W * r);
+    flaeche.height = markerFlaeche.height = puffer.height = Math.round(H * r);
+    ctx.setTransform(r, 0, 0, r, 0, 0); mctx.setTransform(r, 0, 0, r, 0, 0); pctx.setTransform(r, 0, 0, r, 0, 0);
     malen();
   }
-  function zeichne(s) {
+  function zeichne(s, ziel) {
     const v = versatz(), p = v ? s.pkte.map(([x, y]) => [x, y - v]) : s.pkte;
     if (!p.length) return;
-    const ctx = s.marker ? mctx : flaeche.getContext('2d');
+    const ctx = ziel || (s.marker ? mctx : flaeche.getContext('2d'));
     ctx.strokeStyle = ctx.fillStyle = s.marker ? markerFarbe(s.farbe) : s.farbe;
     ctx.lineWidth = s.breite * W;
     if (s.farbe === '#ffffff' && !s.marker) { ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 2; } else ctx.shadowBlur = 0;
@@ -2287,8 +2291,19 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   function malen() {
     ctx.clearRect(0, 0, W, H); mctx.clearRect(0, 0, W, H);
     ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    mctx.save(); mctx.lineCap = 'round'; mctx.lineJoin = 'round'; mctx.globalCompositeOperation = 'multiply';
-    striche().forEach(zeichne);
+    const marker = new Map();                // Markierungen je Farbe (siehe puffer)
+    striche().forEach(s => { if (!s.marker) zeichne(s); else if (marker.has(s.farbe)) marker.get(s.farbe).push(s); else marker.set(s.farbe, [s]); });
+    mctx.save(); mctx.lineCap = 'round'; mctx.lineJoin = 'round';
+    if (marker.size === 1) marker.forEach(l => l.forEach(s => zeichne(s)));   // eine Farbe: direkt, ohne Puffer
+    else marker.forEach(l => {
+      pctx.clearRect(0, 0, W, H);
+      pctx.save(); pctx.lineCap = 'round'; pctx.lineJoin = 'round';
+      l.forEach(s => zeichne(s, pctx));
+      pctx.restore();
+      mctx.save(); mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.globalCompositeOperation = 'multiply';
+      mctx.drawImage(puffer, 0, 0);
+      mctx.restore();
+    });
     mctx.restore();
     if (an && werkzeug === 'radierer' && zeiger) {          // Radierer-Kreis zeigt, wie viel er erwischt
       ctx.shadowBlur = 0; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
