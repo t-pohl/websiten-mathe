@@ -2153,16 +2153,15 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   bereich.appendChild(flaeche);
   const ctx = flaeche.getContext('2d');
   // Textmarker: eigene Flaeche unter der Schrift, mit mix-blend-mode: multiply ueber der Folie. Darum bleibt Text unter
-  // der Markierung schwarz und lesbar, und sich ueberlagernde Markierungen mischen sich wie echte Textmarker
-  // (Gelb ueber Blau wird gruenlich). Gezeichnet wird eine aufgehellte Farbe (MARKER_DECKUNG), ebenfalls multipliziert.
+  // der Markierung schwarz und lesbar. Gezeichnet wird eine aufgehellte Farbe (MARKER_DECKUNG) mit 'darken' (je Kanal
+  // das Minimum): Verschiedene Farben mischen sich (Gelb ueber Blau wird gruenlich), gleiche Farbe deckt sich nicht ab
+  // (zwei gelbe Striche bleiben an der Kreuzung gelb). Ein Durchgang auf einer Flaeche: Ein Puffer je Farbe (vereinigen,
+  // dann multiplizieren) machte das iPad bei zwei Farben extrem langsam bis zum Absturz.
   const markerFlaeche = document.createElement('canvas');
   markerFlaeche.className = 'marker-flaeche';
   bereich.insertBefore(markerFlaeche, flaeche);
   const mctx = markerFlaeche.getContext('2d');
   const MARKER_DECKUNG = .5;
-  // Gleiche Farbe deckt sich nicht ab: Markierungen einer Farbe werden erst auf einem Puffer vereinigt, dann werden nur
-  // die verschiedenen Farben multipliziert. Zwei gelbe Striche bleiben an der Kreuzung gelb, Gelb ueber Blau wird gruenlich.
-  const puffer = document.createElement('canvas'), pctx = puffer.getContext('2d');
   const markerFarbe = hex => {
     const n = parseInt(hex.slice(1), 16), k = [n >> 16, (n >> 8) & 255, n & 255];
     return `rgb(${k.map(c => Math.round(255 - MARKER_DECKUNG * (255 - c))).join(',')})`;
@@ -2265,18 +2264,20 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   function groesse() {
     W = bereich.clientWidth || 1; H = bereich.clientHeight || 1;
     const r = Math.min((window.devicePixelRatio || 1) * zoom(), Math.max(1, Math.sqrt(12e6 / (W * H))));
-    flaeche.width = markerFlaeche.width = puffer.width = Math.round(W * r);
-    flaeche.height = markerFlaeche.height = puffer.height = Math.round(H * r);
-    ctx.setTransform(r, 0, 0, r, 0, 0); mctx.setTransform(r, 0, 0, r, 0, 0); pctx.setTransform(r, 0, 0, r, 0, 0);
+    flaeche.width = markerFlaeche.width = Math.round(W * r); flaeche.height = markerFlaeche.height = Math.round(H * r);
+    ctx.setTransform(r, 0, 0, r, 0, 0); mctx.setTransform(r, 0, 0, r, 0, 0);
     malen();
   }
-  function zeichne(s, ziel) {
-    const v = versatz(), p = v ? s.pkte.map(([x, y]) => [x, y - v]) : s.pkte;
-    if (!p.length) return;
-    const ctx = ziel || (s.marker ? mctx : flaeche.getContext('2d'));
+  function stil(ctx, s) {
     ctx.strokeStyle = ctx.fillStyle = s.marker ? markerFarbe(s.farbe) : s.farbe;
     ctx.lineWidth = s.breite * W;
     if (s.farbe === '#ffffff' && !s.marker) { ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 2; } else ctx.shadowBlur = 0;
+  }
+  function zeichne(s) {
+    const v = versatz(), p = v ? s.pkte.map(([x, y]) => [x, y - v]) : s.pkte;
+    if (!p.length) return;
+    const ctx = s.marker ? mctx : flaeche.getContext('2d');
+    stil(ctx, s);
     if (p.length === 1) {                    // Punkt
       ctx.beginPath(); ctx.arc(p[0][0] * W, p[0][1] * H, ctx.lineWidth / 2, 0, Math.PI * 2); ctx.fill(); return;
     }
@@ -2288,23 +2289,38 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     const l = p[p.length - 1]; ctx.lineTo(l[0] * W, l[1] * H);
     ctx.stroke();
   }
-  function malen() {
-    ctx.clearRect(0, 0, W, H); mctx.clearRect(0, 0, W, H);
-    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    const marker = new Map();                // Markierungen je Farbe (siehe puffer)
-    striche().forEach(s => { if (!s.marker) zeichne(s); else if (marker.has(s.farbe)) marker.get(s.farbe).push(s); else marker.set(s.farbe, [s]); });
-    mctx.save(); mctx.lineCap = 'round'; mctx.lineJoin = 'round';
-    if (marker.size === 1) marker.forEach(l => l.forEach(s => zeichne(s)));   // eine Farbe: direkt, ohne Puffer
-    else marker.forEach(l => {
-      pctx.clearRect(0, 0, W, H);
-      pctx.save(); pctx.lineCap = 'round'; pctx.lineJoin = 'round';
-      l.forEach(s => zeichne(s, pctx));
-      pctx.restore();
-      mctx.save(); mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.globalCompositeOperation = 'multiply';
-      mctx.drawImage(puffer, 0, 0);
+  // Fluessig auf dem iPad: Waehrend eines Strichs zeichnet jede Bewegung nur die neuen Stuecke dazu (ab = erstes neues
+  // Kurvenstueck, wie in zeichne), statt die ganze Ebene mit allen Strichen neu. Kosten je Bewegung bleiben gleich, egal
+  // wie voll die Folie ist. Beim Absetzen wird die Ebene einmal ganz neu gezeichnet (Strichende, saubere Naehte).
+  // Gleiche Markerfarbe deckt sich mit 'darken' nicht ab, darum fallen die Ueberlappungen der Stuecke nicht auf.
+  // Weisser Stift: sein Schatten wuerde an jeder Naht grau, darum dort wie bisher ganz neu.
+  function weiter(s, ab) {
+    if (s.farbe === '#ffffff' && !s.marker) { malen('stift'); return; }
+    const v = versatz(), p = s.pkte, n = p.length, c = s.marker ? mctx : ctx;
+    ab = Math.max(ab, 1);
+    if (n - 2 < ab) return;
+    const mitte = i => [(p[i][0] + p[i + 1][0]) / 2 * W, ((p[i][1] + p[i + 1][1]) / 2 - v) * H];
+    c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; if (s.marker) c.globalCompositeOperation = 'darken';
+    stil(c, s);
+    c.beginPath();
+    if (ab === 1) c.moveTo(p[0][0] * W, (p[0][1] - v) * H); else c.moveTo(...mitte(ab - 1));
+    for (let i = ab; i <= n - 2; i++) c.quadraticCurveTo(p[i][0] * W, (p[i][1] - v) * H, ...mitte(i));
+    c.stroke(); c.restore();
+  }
+  // Nur die Ebene neu zeichnen, die sich aendert: Beim Schreiben bleibt die Markerflaeche unberuehrt und umgekehrt
+  // (ebene 'stift' oder 'marker'; ohne Angabe beide, z. B. nach Radieren, Rueckgaengig, Folienwechsel).
+  function malen(ebene) {
+    const stift = ebene !== 'marker', marker = ebene !== 'stift';
+    if (marker) {
+      mctx.clearRect(0, 0, W, H);
+      mctx.save(); mctx.lineCap = 'round'; mctx.lineJoin = 'round'; mctx.globalCompositeOperation = 'darken';
+      striche().forEach(s => { if (s.marker) zeichne(s); });
       mctx.restore();
-    });
-    mctx.restore();
+    }
+    if (!stift) return;
+    ctx.clearRect(0, 0, W, H);
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    striche().forEach(s => { if (!s.marker) zeichne(s); });
     if (an && werkzeug === 'radierer' && zeiger) {          // Radierer-Kreis zeigt, wie viel er erwischt
       ctx.shadowBlur = 0; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
       ctx.strokeStyle = '#0f3d4a'; ctx.fillStyle = 'rgba(255,255,255,.35)';
@@ -2377,24 +2393,28 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
       : {farbe, breite: DICKEN.stift[dicke.stift] / 1600, pkte: [pos(e)]};
     merken(striche().slice());
     striche().push(strich);
-    malen();
+    malen(strich.marker ? 'marker' : 'stift');
   });
   flaeche.addEventListener('pointermove', e => {
     if (!schreibt(e)) return;
-    if (an && werkzeug === 'radierer') { zeiger = pos(e); if (!strich) { malen(); return; } }
+    if (an && werkzeug === 'radierer') { zeiger = pos(e); if (!strich) { malen('stift'); return; } }
     if (!strich) return;
     const liste = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
     if (strich.radierer) { (liste.length ? liste : [e]).forEach(radieren); malen(); return; }
+    const ab = strich.pkte.length - 1;
     (liste.length ? liste : [e]).forEach(c => strich.pkte.push(pos(c)));
-    malen();
+    weiter(strich, ab);
   });
   const absetzen = e => {
     if (!schreibt(e)) return;
     if (e.pointerType === 'pen') stiftUnten = false;
     if (strich && strich.radierer && strich.vorher.length !== striche().length) merken(strich.vorher);
-    strich = null; if (e.pointerType !== 'mouse') { zeiger = null; malen(); } };
+    const ebene = strich && !strich.radierer && (strich.marker ? 'marker' : 'stift');   // Strich fertig: einmal sauber
+    strich = null;
+    if (ebene) malen(ebene);
+    if (e.pointerType !== 'mouse' && zeiger) { zeiger = null; malen('stift'); } };
   flaeche.addEventListener('pointerup', absetzen);
-  flaeche.addEventListener('pointerleave', e => { if (schreibt(e) && !strich) { zeiger = null; malen(); } });
+  flaeche.addEventListener('pointerleave', e => { if (schreibt(e) && !strich) { zeiger = null; malen('stift'); } });
   flaeche.addEventListener('pointercancel', absetzen);
   flaeche.addEventListener('contextmenu', e => { if (an) e.preventDefault(); });
   // Der Pencil loest nie eine Geste aus (Safari meldet ihn als Touch mit touchType "stylus"); Finger schon.
