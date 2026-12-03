@@ -1411,9 +1411,16 @@ body.besprechung-seite .navbar { position: static; }
 html, body.folien-modus { height: 100%; overflow: hidden; }
 body.folien-modus { display: flex; flex-direction: column; background: #f7f8fa; }
 
-/* --- Kopfzeile: Reiter links (scrollen bei vielen Folien), Werkzeuge immer oben rechts --- */
-.folien-kopf { flex: none; display: flex; align-items: stretch; background: #0f3d4a; padding: .4rem .6rem 0; gap: .5rem; }
-.folien-reiter { flex: 1 1 auto; min-width: 0; display: flex; gap: .25rem; overflow-x: auto; scrollbar-width: thin; }
+/* --- Kopfzeile: Reiter links (scrollen bei vielen Folien), Werkzeuge immer oben rechts.
+   Feste Hoehe: Die Folie darunter springt nie, egal was in der Kopfzeile ein- oder ausgeblendet wird (Stift-Leiste
+   statt Reitern, der Home-Knopf der Web-App aus websiten/gemeinsam/offline.js, eine Scrollleiste). Alles darin muss
+   in 2.4rem passen (Hoehe minus padding-top); die Werkzeuge sind genau so hoch. Die Reiter scrollen ohne sichtbare
+   Scrollleiste (sie wuerde Hoehe kosten): Wischen/Mausrad, und der aktive Reiter wird ins Bild geholt (folien.js). */
+.folien-kopf { flex: none; display: flex; align-items: stretch; background: #0f3d4a; padding: .4rem .6rem 0; gap: .5rem;
+  box-sizing: border-box; height: 2.8rem; }
+.folien-reiter { flex: 1 1 auto; min-width: 0; display: flex; gap: .25rem; overflow-x: auto; overflow-y: hidden;
+  scrollbar-width: none; }
+.folien-reiter::-webkit-scrollbar { display: none; }
 .folien-reiter button[role=tab] { flex: 0 1 auto; min-width: 3.2em; border: 0; cursor: pointer; font: inherit; font-weight: 600;
   font-size: clamp(.8rem, 1.1vw, 1.05rem); padding: .55em 1.1em; border-radius: 8px 8px 0 0; background: rgba(255,255,255,.12);
   color: #d7e6ea; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

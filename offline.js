@@ -111,10 +111,11 @@
     knopf.title = 'Zur Übersicht (3 Sekunden gedrückt halten)';
     knopf.setAttribute('aria-label', 'Zur Übersicht (3 Sekunden gedrückt halten)');
     knopf.style.setProperty('--umfang', umfang);
-    knopf.innerHTML = '<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">' +
+    knopf.innerHTML = '<svg viewBox="0 0 48 48" width="32" height="32" aria-hidden="true">' +
       '<circle class="folien-heim-spur" cx="24" cy="24" r="21"/>' +
       `<circle class="folien-heim-ring" cx="24" cy="24" r="21" stroke-dasharray="${umfang}"/>` +
-      '<g transform="translate(12 12)" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" ' +
+      // Haus 1.25-fach: bei 32 px Symbol so gross und so kraeftig wie frueher bei 40 px (20 px, Strich 1.5 px)
+      '<g transform="translate(9 9) scale(1.25)" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" ' +
       'stroke-linecap="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></g></svg>' +
       '<span class="folien-heim-hinweis" role="status"></span>';
     const hinweis = knopf.querySelector('.folien-heim-hinweis');
@@ -258,6 +259,7 @@
 .offline-pille button { border: 0; cursor: pointer; font: inherit; border-radius: 999px; }
 .offline-pille-laden { background: #4fe0dc; color: #1b1f24; padding: .4rem .9rem; }
 .offline-pille-zu { background: transparent; color: #c3ccd4; padding: .4rem .6rem; }
+/* Passt in die feste Hoehe der Kopfzeile (2.4rem ohne padding, siehe folien.css): 32 px + .4rem = 2.4rem */
 .folien-heim { position: relative; flex: none; align-self: center; margin-bottom: .4rem; padding: 0; border: 0;
   background: transparent; color: #d7e6ea; cursor: pointer; border-radius: 50%; display: inline-flex;
   touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
