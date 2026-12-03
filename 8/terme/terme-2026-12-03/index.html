@@ -2201,7 +2201,10 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     `<button type="button" class="stift-dicke" data-dicke="${i}" title="${name}" aria-label="${name}">` +
     `<span style="--d:${[5, 9, 15][i]}px"></span></button>`).join(''));
   palette.insertAdjacentHTML('beforeend',
-    '<hr><button type="button" class="stift-werkzeug" data-werkzeug="marker" title="Textmarker (M): durchscheinend, Farben mischen sich" aria-label="Textmarker">' +
+    '<hr><button type="button" class="stift-werkzeug" data-werkzeug="stift" title="Stift: normal schreiben (zurück vom Textmarker oder Radierer)" aria-label="Stift">' +
+    '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">' +
+    '<path d="M16.5 3.5l4 4L8 20l-5 1 1-5z"/><path d="M14 6l4 4"/></g></svg></button>' +
+    '<button type="button" class="stift-werkzeug" data-werkzeug="marker" title="Textmarker (M): durchscheinend, Farben mischen sich" aria-label="Textmarker">' +
     '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">' +
     '<path d="m9 15 7.5-7.5a2.1 2.1 0 0 1 3 3L12 18z"/><path d="m9 15-2.5 2.5 3 3L12 18"/><path d="M3 21h4.5" stroke-linecap="round"/></g></svg></button>' +
     '<button type="button" class="stift-werkzeug" data-werkzeug="radierer" title="Radierer: Striche wegwischen" aria-label="Radierer">' +
@@ -2218,7 +2221,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></g></svg></button>');
 
   function waehlen(w) {                     // Radierer/Marker umschalten; erneut gedrueckt = zurueck zum Stift
-    werkzeug = werkzeug === w ? 'stift' : w;
+    werkzeug = w === 'stift' || werkzeug === w ? 'stift' : w;
     if (werkzeug === 'marker' && farbe === '#ffffff') farbe = '#facc15';
     markieren();
   }
@@ -2227,7 +2230,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
       b.setAttribute('aria-pressed', String(werkzeug !== 'radierer' && b.dataset.farbe === farbe));
       b.disabled = werkzeug === 'marker' && b.dataset.farbe === '#ffffff';   // weisser Marker waere unsichtbar
     });
-    ['radierer', 'marker'].forEach(w =>
+    ['stift', 'radierer', 'marker'].forEach(w =>
       palette.querySelector(`[data-werkzeug="${w}"]`).setAttribute('aria-pressed', String(werkzeug === w)));
     palette.querySelectorAll('.stift-dicke').forEach(b => {
       b.setAttribute('aria-pressed', String(Number(b.dataset.dicke) === dicke[werkzeug]));
@@ -2244,7 +2247,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     if (!b) return;
     if (b.dataset.farbe) { farbe = b.dataset.farbe; if (werkzeug === 'radierer') werkzeug = 'stift'; }   // Marker bleibt Marker
     else if (b.dataset.dicke) dicke[werkzeug] = Number(b.dataset.dicke);   // gilt fuer das gerade gewaehlte Werkzeug
-    else if (b.dataset.werkzeug === 'radierer' || b.dataset.werkzeug === 'marker') waehlen(b.dataset.werkzeug);
+    else if (['stift', 'radierer', 'marker'].includes(b.dataset.werkzeug)) waehlen(b.dataset.werkzeug);
     else if (b.dataset.werkzeug === 'loeschen') {
       if (striche().length) { merken(striche()); seiten[window.TafelFolien.aktuell()] = []; malen(); }
     }
