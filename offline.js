@@ -7,6 +7,7 @@
  *   - nur in der Home-Bildschirm-App und nur in Tafelbildern (Kopfzeile mit Folienreitern): Knopf zurueck zur
  *     Uebersicht (die App hat keine Zurueck-Taste), ganz links vor den Reitern, wirkt erst nach 3 s Gedrueckthalten.
  *     Reine Simulationen fuer SuS bekommen keinen Knopf.
+ *   - nur in der Home-Bildschirm-App: unsichtbarer Streifen ganz oben gegen den Unschaerfe-Streifen von iOS 26 (s. u.)
  * Uebersichtsseiten (<body data-uebersicht>):
  *   - "✓ offline" an jeder Kachel, deren Seiten vollstaendig gespeichert sind
  *   - Statuszeile mit Fortschritt und Knopf "Jetzt aktualisieren"
@@ -24,6 +25,7 @@
   const uebersicht = document.body.hasAttribute('data-uebersicht');
   const app = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const statusZeile = document.querySelector('.offline-status');
+  if (app) oberkante();
   let stilDa = false;
   let pilleGezeigt = false;
 
@@ -243,6 +245,35 @@
         marke.remove();
       }
     }
+  }
+
+  /* ------------------------------------------------------------ Oberkante der App (iOS/iPadOS 26+) */
+
+  // Web-Apps vom Home-Bildschirm bekommen oben einen hellen Unschaerfe-Streifen (im Vollbild von Safari nicht).
+  // WebKit laesst ihn weg und faerbt die Statusleiste einfarbig, wenn oben in der Mitte ein Element mit position
+  // fixed/sticky liegt: fast volle Breite (>= 90 %), hoeher als 10 px, deckende Hintergrundfarbe (Alpha >= .75).
+  // theme-color, Manifest und Anzeigemodus spielen keine Rolle. Unsere Kopfzeilen sind deckend, aber nicht fixed
+  // (sticky ginge nicht: eigener Stapelkontext, der Stift-Knopf laege bei Laser an unter der Laser-Flaeche).
+  // Darum dieser Streifen: fixed, 11 px, Farbe von dem, was oben liegt, aber unsichtbar (background-clip: text ohne
+  // Text) und nicht anklickbar. Quelle: github.com/rexdotsh/ios-pwa-top-blur (dort nur auf dem iPhone geprueft;
+  // fuers iPad gibt es in WebKit einen eigenen Zweig - ob es dort wirkt, zeigt nur das Geraet).
+  function oberkante() {
+    const deckend = el => {
+      for (; el && el.nodeType === 1; el = el.parentElement) {
+        const c = getComputedStyle(el).backgroundColor, m = c.match(/^rgba?\((.*)\)$/);
+        const t = m ? m[1].split(/[\s,/]+/).filter(Boolean).map(Number) : null;
+        if (t ? t.length < 4 || t[3] >= .75 : c !== 'transparent') return c;
+      }
+      return null;
+    };
+    const farbe = deckend(document.elementFromPoint(innerWidth / 2, 2)) || deckend(document.body)
+      || deckend(document.documentElement) || '#f7f8fa';
+    const streifen = document.createElement('div');
+    streifen.className = 'app-oberkante';
+    streifen.setAttribute('aria-hidden', 'true');
+    streifen.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; height: 11px; z-index: 2147483001; ' +
+      `pointer-events: none; background-color: ${farbe}; background-clip: text; -webkit-background-clip: text; color: transparent;`;
+    document.body.prepend(streifen);
   }
 
   /* ------------------------------------------------------------ Stil (auch fuer Seiten ohne stil.css) */
