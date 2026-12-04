@@ -3118,7 +3118,8 @@ window.TafelExport = (function () {
       return true;
     }
     if (navigator.canShare && navigator.canShare({files: [datei]})) {
-      await navigator.share({files: [datei], title: datei.name.replace(/\.pdf$/, '')});
+      // nur die Datei: ein title kaeme bei Nextcloud & Co. als zweite Datei an ("Shared item 2.txt" mit dem Titel)
+      await navigator.share({files: [datei]});
       return true;
     }
     const a = document.createElement('a');
