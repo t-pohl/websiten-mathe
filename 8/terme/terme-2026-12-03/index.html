@@ -1511,6 +1511,8 @@ body.folien-modus { display: flex; flex-direction: column; background: #f7f8fa; 
 .laser-flaeche[hidden] { display: none; }
 /* Laser an: auch der Stift-Knopf liegt ueber der Laser-Flaeche -> direkt zum Stift umschalten */
 body.laser-an .stift-gruppe { z-index: 3001; }
+/* ... und der Plus-Knopf (neue tmp-Folie): er schaltet vom Laser direkt zum Stift */
+body.laser-an .folien-werkzeuge .folien-neu { position: relative; z-index: 3001; }
 
 /* --- Videofolie --- */
 .folie-video > .content-block { align-items: center; justify-content: center; gap: 1.5vh; }
@@ -1704,6 +1706,7 @@ body.laser-an .stift-gruppe { z-index: 3001; }
       <button type="button" class="folien-stift" title="Stift (S)" aria-label="Stift" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M16.5 3.5l4 4L8 20l-5 1 1-5z"/><path d="M14 6l4 4"/></g></svg></button>
     </div>
     <button type="button" class="folien-laser" title="Laserpointer (L)" aria-label="Laserpointer" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14.5 9.5 4 20"/><path d="M16.8 11.8 6.3 22.3"/><path d="M14.5 9.5l2.3 2.3"/><path d="M4 20l2.3 2.3"/><path d="M19 2.5v2M21.5 5h-2M16.3 2.8l1.2 1.2M21.2 7.7 20 6.5"/></g><circle cx="18.3" cy="6.2" r="2.1" fill="#ef4444"/></svg></button>
+    <button type="button" class="folien-neu" title="Leere karierte Folie nach dieser einfügen (nur hier, nicht gespeichert)" aria-label="Leere Folie einfügen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
     <button type="button" class="folien-vollbild" title="Vollbild (F)" aria-label="Vollbild">⛶</button>
   </div>
 </header>
@@ -1801,12 +1804,16 @@ async (block, konfig) => {
 /* ===== Interaktives Tafelbild: Folien, Vollbild, Laserpointer, Schritt fuer Schritt (tafelbild.py) =====
    Laeuft vor den Widget-Skripten des Lehrbuchs; die Simulationen selbst baut optimierung.js aus der Vorlage. */
 
-/* --- Folien und Reiter --- */
+/* --- Folien und Reiter. Der Plus-Knopf (zwischen Laser und Vollbild) fuegt nach der aktuellen Folie eine leere
+       karierte Folie "tmp 1", "tmp 2" ... ein (ein Zaehler fuers ganze Tafelbild), zeigt sie und schaltet den Stift
+       an. Sie entsteht nur im Browser und vergeht wie die Stiftschrift beim Neuladen; das Tafelbild bleibt unveraendert.
+       Darum haengt nichts an der Foliennummer: Stiftschrift gehoert zum Folien-Element, die Adresse (#folie-N) nennt
+       immer eine echte Folie (auf einer tmp-Folie die echte davor), damit Neuladen dort landet. --- */
 (function () {
   'use strict';
   const reiter = [...document.querySelectorAll('.folien-reiter [role=tab]')];
   const folien = [...document.querySelectorAll('.folie')];
-  let aktuell = 0;
+  let aktuell = 0, tmpZahl = 0;
 
   // Textfolien: Schrift verkleinern, bis der Text ganz auf die Folie passt (nie groesser als die Grundgroesse)
   function einpassen(folie) {
@@ -1852,14 +1859,32 @@ async (block, konfig) => {
       r.tabIndex = i === aktuell ? 0 : -1;
     });
     if (reiter[aktuell]) reiter[aktuell].scrollIntoView({block: 'nearest', inline: 'nearest'});
-    history.replaceState(null, '', '#folie-' + (aktuell + 1));
+    const echt = folien.slice(0, aktuell + 1).reverse().find(f => !f.classList.contains('folie-tmp'));
+    if (echt) history.replaceState(null, '', '#' + echt.id);
     einpassen(folien[aktuell]);
     zoomen(folien[aktuell]);
     document.dispatchEvent(new CustomEvent('tafel-folie', {detail: aktuell}));
   }
-  window.TafelFolien = {zeige, aktuell: () => aktuell};
+  function einfuegen() {
+    const n = ++tmpZahl, name = 'tmp ' + n, nach = aktuell;
+    const f = document.createElement('section');
+    f.className = 'folie folie-blatt folie-tmp'; f.id = 'folie-tmp-' + n; f.setAttribute('role', 'tabpanel');
+    f.innerHTML = '<div class="content-block blatt blatt-kariert" aria-label="Blatt zum Beschreiben mit dem Stift"></div>';
+    const r = document.createElement('button');
+    r.type = 'button'; r.setAttribute('role', 'tab'); r.setAttribute('aria-controls', f.id); r.title = name; r.textContent = name;
+    r.addEventListener('click', () => zeige(reiter.indexOf(r)));
+    folien[nach].after(f); reiter[nach].after(r);
+    folien.splice(nach + 1, 0, f); reiter.splice(nach + 1, 0, r);
+    reiter.forEach((x, i) => { x.dataset.folie = i; });
+    zeige(nach + 1);
+    if (window.TafelStift && !window.TafelStift.an()) window.TafelStift.schalten(true);   // Laser an: wechselt zum Stift
+    return f;
+  }
+  window.TafelFolien = {zeige, einfuegen, aktuell: () => aktuell, folie: () => folien[aktuell], anzahl: () => folien.length};
 
-  reiter.forEach((r, i) => r.addEventListener('click', () => zeige(i)));
+  reiter.forEach(r => r.addEventListener('click', () => zeige(reiter.indexOf(r))));
+  const neuKnopf = document.querySelector('.folien-neu');
+  if (neuKnopf) neuKnopf.addEventListener('click', einfuegen);
   addEventListener('resize', () => { einpassen(folien[aktuell]); zoomen(folien[aktuell]); });
   addEventListener('load', () => zoomen(folien[aktuell]));   // erst dann haben die Widgets ihr Spielfeld gebaut
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => einpassen(folien[aktuell]));
@@ -2206,18 +2231,21 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   const dicke = {stift: 1, radierer: 1, marker: 1};   // gewaehlte Stufe je Werkzeug (0 duenn, 1 mittel, 2 dick)
   let an = false, farbe = FARBEN[0][1], werkzeug = 'stift', strich = null, W = 1, H = 1, zeiger = null;
   let lasso = null;                          // {pfad: [[x, y] relativ], auswahl: Striche (null = wird noch gezogen), laenge}
-  const seiten = {};                         // Folie -> Liste von Strichen {farbe, breite, pkte: [[x, y] relativ]}
-  const striche = () => (seiten[window.TafelFolien.aktuell()] ||= []);
+  // Folien-Element -> Liste von Strichen {farbe, breite, pkte: [[x, y] relativ]}. Am Element, nicht an der Nummer:
+  // eine eingefuegte tmp-Folie verschiebt die Nummern der Folien dahinter.
+  const seiten = new Map(), folie = () => window.TafelFolien.folie();
+  const striche = () => seiten.get(folie()) || setzen([]);
+  const setzen = liste => { seiten.set(folie(), liste); return liste; };
   // Rueckgaengig/Wiederholen je Folie: Stapel von Zustaenden (Listen von Strichen). Ein Zustand im Stapel ist nie die
   // gerade bemalte Liste, darum reicht eine flache Kopie (Striche selbst werden nach dem Absetzen nicht mehr veraendert).
-  const verlaeufe = {};
-  const verlauf = () => (verlaeufe[window.TafelFolien.aktuell()] ||= {zurueck: [], vor: []});
+  const verlaeufe = new Map();
+  const verlauf = () => verlaeufe.get(folie()) || (verlaeufe.set(folie(), {zurueck: [], vor: []}), verlaeufe.get(folie()));
   function merken(vorher) { const v = verlauf(); v.zurueck.push(vorher); v.vor = []; verlaufKnoepfe(); }
   function blaettern(von, nach) {             // rueckgaengig: von = zurueck, nach = vor; wiederholen umgekehrt
     const v = verlauf();
     if (!v[von].length) return false;
     v[nach].push(striche());
-    seiten[window.TafelFolien.aktuell()] = v[von].pop();
+    setzen(v[von].pop());
     strich = null; lasso = null; malen(); verlaufKnoepfe();   // Auswahl gehoert zum alten Zustand: weg
     return true;
   }
@@ -2298,7 +2326,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     else if (['stift', 'radierer', 'marker', 'lasso'].includes(b.dataset.werkzeug)) waehlen(b.dataset.werkzeug);
     else if (b.dataset.werkzeug === 'loeschen') {
       lasso = null;
-      if (striche().length) { merken(striche()); seiten[window.TafelFolien.aktuell()] = []; }
+      if (striche().length) { merken(striche()); setzen([]); }
       malen();
     }
     else if (b.dataset.werkzeug === 'zurueck') rueckgaengig();
@@ -2457,7 +2485,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   function anfassen(p) {                     // Verschieben beginnt: Kopien statt der ausgewaehlten Striche
     const paare = lasso.auswahl.map(s => [s, {...s}]), kopie = new Map(paare);
     const vorher = striche();
-    seiten[window.TafelFolien.aktuell()] = vorher.map(s => kopie.get(s) || s);
+    setzen(vorher.map(s => kopie.get(s) || s));
     lasso.auswahl = paare.map(([, k]) => k);
     const marker = paare.filter(([s]) => s.marker).map(([s]) => s);
     let mbox = null;                          // Rechteck (relativ) um die ausgewaehlten Markierungen
@@ -2535,14 +2563,17 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   const versatz = () => { const f = document.querySelector('.folie.aktiv'); return f && f.classList.contains('folie-blatt') ? f.scrollTop / H : 0; };
   const pos = e => { const r = flaeche.getBoundingClientRect();
     return [(e.clientX - r.left) / (r.width || W), (e.clientY - r.top) / (r.height || H) + versatz()]; };
-  document.querySelectorAll('.folie-blatt').forEach(f => f.addEventListener('scroll', () => { if (f.classList.contains('aktiv')) malen(); }));
+  document.addEventListener('scroll', e => {               // auch auf tmp-Folien (scroll steigt nicht auf: capture)
+    const f = e.target;
+    if (f instanceof Element && f.classList.contains('folie-blatt') && f.classList.contains('aktiv')) malen();
+  }, true);
   const radius = () => DICKEN.radierer[dicke.radierer] * W / 1600;
   function radieren(e) {
     const [x, y] = pos(e), r = radius();
     const liste = striche(), vorher = liste.length;
-    seiten[window.TafelFolien.aktuell()] = liste.filter(s =>
-      !s.pkte.some(([px, py]) => Math.hypot((px - x) * W, (py - y) * H) < r + s.breite * W / 2));
-    if (seiten[window.TafelFolien.aktuell()].length !== vorher) malen();
+    const rest = setzen(liste.filter(s =>
+      !s.pkte.some(([px, py]) => Math.hypot((px - x) * W, (py - y) * H) < r + s.breite * W / 2)));
+    if (rest.length !== vorher) malen();
   }
   // Wie in Goodnotes: Nur Apple Pencil (pointerType "pen") und Maus schreiben, markieren und radieren. Finger schreiben
   // nie, sie navigieren: ein oder zwei Finger verschieben, zwei Finger zoomen (touch-action: pan-x pan-y pinch-zoom).
@@ -2723,19 +2754,18 @@ document.querySelectorAll('.blatt-texte').forEach(box => {
 /* --- Blatt-Folien (kariert/liniert/leer): nach unten scrollen bis zur dreifachen Hoehe (CSS: .blatt height 300 %).
        Die Scrollleiste erscheint erst, wenn gescrollt ist (Klasse "gescrollt"). Mausrad/Trackpad und Finger scrollen
        auch, wenn Stift oder Laser an sind (deren Flaechen liegen ueber der Folie); Pencil und Maus schreiben weiter.
-       Beim Groessenaendern bleibt der Versatz im Verhaeltnis zur Fensterhoehe gleich (Striche bleiben am Inhalt). --- */
+       Beim Groessenaendern bleibt der Versatz im Verhaeltnis zur Fensterhoehe gleich (Striche bleiben am Inhalt).
+       Immer aktiv und ohne feste Liste: Auch ein Tafelbild ohne Blatt bekommt per Plus-Knopf tmp-Blaetter. --- */
 (function () {
   'use strict';
-  const blaetter = [...document.querySelectorAll('.folie-blatt')];
-  if (!blaetter.length) return;
-  const aktivesBlatt = () => blaetter.find(f => f.classList.contains('aktiv')) || null;
-  blaetter.forEach(f => {
-    f.addEventListener('scroll', () => {
-      f.classList.toggle('gescrollt', f.scrollTop > 0);
-      if (f.clientHeight) f._anteil = f.scrollTop / f.clientHeight;
-    });
-  });
-  addEventListener('resize', () => blaetter.forEach(f => {
+  const aktivesBlatt = () => document.querySelector('.folie-blatt.aktiv');
+  document.addEventListener('scroll', e => {            // scroll steigt nicht auf: capture, gilt auch fuer neue Blaetter
+    const f = e.target;
+    if (!(f instanceof Element) || !f.classList.contains('folie-blatt')) return;
+    f.classList.toggle('gescrollt', f.scrollTop > 0);
+    if (f.clientHeight) f._anteil = f.scrollTop / f.clientHeight;
+  }, true);
+  addEventListener('resize', () => document.querySelectorAll('.folie-blatt').forEach(f => {
     if (f._anteil && f.clientHeight) f.scrollTop = f._anteil * f.clientHeight;
   }));
   // Mausrad ueber Stift- oder Laserflaeche an die Folie weitergeben (Strg+Rad = Zoomen bleibt beim Browser)
