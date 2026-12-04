@@ -1806,9 +1806,9 @@ async (block, konfig) => {
 
 /* --- Folien und Reiter. Der Plus-Knopf (zwischen Laser und Vollbild) fuegt nach der aktuellen Folie eine leere
        karierte Folie "tmp 1", "tmp 2" ... ein (ein Zaehler fuers ganze Tafelbild), zeigt sie und schaltet den Stift
-       an. Sie entsteht nur im Browser und vergeht wie die Stiftschrift beim Neuladen; das Tafelbild bleibt unveraendert.
-       Darum haengt nichts an der Foliennummer: Stiftschrift gehoert zum Folien-Element, die Adresse (#folie-N) nennt
-       immer eine echte Folie (auf einer tmp-Folie die echte davor), damit Neuladen dort landet. --- */
+       an. Sie entsteht nur im Browser; wie die Stiftschrift merkt sie sich das Geraet (TafelSpeicher, unten), die
+       Datei des Tafelbilds bleibt unveraendert. Darum haengt nichts an der Foliennummer: Stiftschrift gehoert zum
+       Folien-Element, die Adresse (#folie-N) nennt immer eine echte Folie (auf einer tmp-Folie die echte davor). --- */
 (function () {
   'use strict';
   const reiter = [...document.querySelectorAll('.folien-reiter [role=tab]')];
@@ -1865,8 +1865,12 @@ async (block, konfig) => {
     zoomen(folien[aktuell]);
     document.dispatchEvent(new CustomEvent('tafel-folie', {detail: aktuell}));
   }
-  function einfuegen() {
-    const n = ++tmpZahl, name = 'tmp ' + n, nach = aktuell;
+  // Ohne Angaben: Plus-Knopf (nach der aktuellen Folie, zeigen, Stift an). TafelSpeicher stellt gemerkte tmp-Folien
+  // mit {nach: Folien-Element, nummer, zeigen: false} wieder her.
+  function einfuegen({nach: nachFolie, nummer, zeigen: zeigen_ = true} = {}) {
+    const nach = nachFolie ? folien.indexOf(nachFolie) : aktuell;
+    const n = nummer || tmpZahl + 1, name = 'tmp ' + n;
+    tmpZahl = Math.max(tmpZahl, n);
     const f = document.createElement('section');
     f.className = 'folie folie-blatt folie-tmp'; f.id = 'folie-tmp-' + n; f.setAttribute('role', 'tabpanel');
     f.innerHTML = '<div class="content-block blatt blatt-kariert" aria-label="Blatt zum Beschreiben mit dem Stift"></div>';
@@ -1876,15 +1880,18 @@ async (block, konfig) => {
     folien[nach].after(f); reiter[nach].after(r);
     folien.splice(nach + 1, 0, f); reiter.splice(nach + 1, 0, r);
     reiter.forEach((x, i) => { x.dataset.folie = i; });
+    if (nach < aktuell) aktuell++;                        // dieselbe Folie bleibt aktiv
+    if (!zeigen_) return f;
     zeige(nach + 1);
     if (window.TafelStift && !window.TafelStift.an()) window.TafelStift.schalten(true);   // Laser an: wechselt zum Stift
     return f;
   }
-  window.TafelFolien = {zeige, einfuegen, aktuell: () => aktuell, folie: () => folien[aktuell], anzahl: () => folien.length};
+  window.TafelFolien = {zeige, einfuegen, aktuell: () => aktuell, folie: () => folien[aktuell], anzahl: () => folien.length,
+    folien: () => folien.slice(), titel: f => (reiter[folien.indexOf(f)] || {}).textContent};
 
   reiter.forEach(r => r.addEventListener('click', () => zeige(reiter.indexOf(r))));
   const neuKnopf = document.querySelector('.folien-neu');
-  if (neuKnopf) neuKnopf.addEventListener('click', einfuegen);
+  if (neuKnopf) neuKnopf.addEventListener('click', () => einfuegen());
   addEventListener('resize', () => { einpassen(folien[aktuell]); zoomen(folien[aktuell]); });
   addEventListener('load', () => zoomen(folien[aktuell]));   // erst dann haben die Widgets ihr Spielfeld gebaut
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => einpassen(folien[aktuell]));
@@ -1915,6 +1922,7 @@ async (block, konfig) => {
   });
 
   const m = location.hash.match(/folie-(\d+)/);
+  window.TafelFolien.adresse = m ? 'folie-' + m[1] : null;   // Folie aus der Adresse beim Oeffnen (fuer TafelSpeicher)
   zeige(m ? Number(m[1]) - 1 : 0);
 }());
 
@@ -2173,7 +2181,8 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
 /* --- Stift wie in Goodnotes: auf die Folien schreiben. Eine Zeichenflaeche liegt ueber dem Folienbereich (Reiter
        und Werkzeuge bleiben bedienbar); solange der Stift an ist, faengt sie alle Klicks ab. Was geschrieben wurde,
        bleibt je Folie stehen (auch beim Folienwechsel und mit Stift aus), bis es geloescht wird. Koordinaten relativ
-       zur Folienflaeche, damit die Schrift beim Vollbild/Groessenwechsel mitwandert. Nichts wird gespeichert. --- */
+       zur Folienflaeche, damit die Schrift beim Vollbild/Groessenwechsel mitwandert. Jede fertige Aenderung meldet das
+       Ereignis "tafel-schrift"; TafelSpeicher (unten) merkt sich die Schrift dann auf dem Geraet. --- */
 (function () {
   'use strict';
   const FARBEN = [['Schwarz', '#1b1f24'], ['Weiß', '#ffffff'], ['Blau', '#2563eb'], ['Rot', '#dc2626'],
@@ -2239,6 +2248,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   // Rueckgaengig/Wiederholen je Folie: Stapel von Zustaenden (Listen von Strichen). Ein Zustand im Stapel ist nie die
   // gerade bemalte Liste, darum reicht eine flache Kopie (Striche selbst werden nach dem Absetzen nicht mehr veraendert).
   const verlaeufe = new Map();
+  const geaendert = () => document.dispatchEvent(new Event('tafel-schrift'));   // fuer TafelSpeicher
   const verlauf = () => verlaeufe.get(folie()) || (verlaeufe.set(folie(), {zurueck: [], vor: []}), verlaeufe.get(folie()));
   function merken(vorher) { const v = verlauf(); v.zurueck.push(vorher); v.vor = []; verlaufKnoepfe(); }
   function blaettern(von, nach) {             // rueckgaengig: von = zurueck, nach = vor; wiederholen umgekehrt
@@ -2247,6 +2257,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     v[nach].push(striche());
     setzen(v[von].pop());
     strich = null; lasso = null; malen(); verlaufKnoepfe();   // Auswahl gehoert zum alten Zustand: weg
+    geaendert();
     return true;
   }
   const rueckgaengig = () => blaettern('zurueck', 'vor'), wiederholen = () => blaettern('vor', 'zurueck');
@@ -2326,7 +2337,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     else if (['stift', 'radierer', 'marker', 'lasso'].includes(b.dataset.werkzeug)) waehlen(b.dataset.werkzeug);
     else if (b.dataset.werkzeug === 'loeschen') {
       lasso = null;
-      if (striche().length) { merken(striche()); setzen([]); }
+      if (striche().length) { merken(striche()); setzen([]); geaendert(); }
       malen();
     }
     else if (b.dataset.werkzeug === 'zurueck') rueckgaengig();
@@ -2556,7 +2567,10 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   }
   window.TafelStift = {schalten, an: () => an, malen: () => malen(), striche: () => striche().length, rueckgaengig, wiederholen,
     werkzeug: () => werkzeug, auswahl: () => (lasso && lasso.auswahl ? lasso.auswahl.length : 0),
-    breite: () => striche().length ? striche()[striche().length - 1].breite * 1600 : null};
+    breite: () => striche().length ? striche()[striche().length - 1].breite * 1600 : null,
+    // fuer TafelSpeicher: alle Folien mit Schrift [[Folien-Element, Striche]] bzw. gemerkte Schrift vor die Folie legen
+    alle: () => [...seiten].filter(([, l]) => l.length),
+    laden(f, liste) { seiten.set(f, liste.concat(seiten.get(f) || [])); if (f === folie()) malen(); }};
 
   // Blatt-Folien scrollen nach unten (bis 3 x): Striche liegen in Inhaltskoordinaten (y plus Scrollversatz in H),
   // damit sie mit dem karierten Papier wandern.
@@ -2637,6 +2651,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     else if (strich && strich.verschieben) { if (strich.dx || strich.dy) merken(strich.vorher); }
     else if (strich && strich.radierer) { if (strich.vorher.length !== striche().length) merken(strich.vorher); }
     else if (strich) weiter(strich, strich.pkte.length - 1, true);   // Endstueck bis zum Endpunkt
+    if (strich && !strich.lasso) geaendert();
     strich = null;
     if (e.pointerType !== 'mouse' && zeiger) { zeiger = null; malen('stift'); } };
   flaeche.addEventListener('pointerup', absetzen);
@@ -2832,6 +2847,125 @@ document.querySelectorAll('.blatt-texte').forEach(box => {
   document.addEventListener('touchcancel', () => { finger = null; });
   document.querySelectorAll('.stift-flaeche, .laser-flaeche').forEach(el => el.addEventListener('wheel', rad, {passive: false}));
   window.TafelBlatt = {aktiv: aktivesBlatt, stopp: () => cancelAnimationFrame(auslauf)};
+}());
+
+/* --- Auf dem Geraet merken (TafelSpeicher): Stiftschrift und Textmarker je Folie, tmp-Folien und die zuletzt
+       gezeigte Folie. Wer das Tafelbild schliesst (auch die Web-App auf dem iPad) und wieder oeffnet, findet alles so vor.
+       IndexedDB statt localStorage: localStorage hat in Safari ~5 MB fuer die ganze Domain (alle Sites zusammen), der
+       Pencil liefert ~240 Punkte/s. Datenbank "tafelbild-notizen", Schluessel = Pfad der Seite (ohne index.html):
+         kurz: {zeit, striche, tmp}       klein, fuer die Uebersicht (websiten/gemeinsam/offline.js: Knopf "Notizen loeschen")
+         voll: {zeit, folie, folien: [{id, titel, tmp, nach, striche: [{farbe, breite, marker, pkte: Float32Array}]}]}
+       Aufbau (Name, Version, Speicher, HALTBAR) steht genauso in offline.js - nur gemeinsam aendern.
+       Nach HALTBAR ohne Benutzung (jede Aenderung und jeder Folienwechsel zaehlt) wird der Eintrag geloescht.
+       Gespeichert wird kurz nach jeder Aenderung und sofort, wenn die Seite in den Hintergrund geht.
+       Wird das Tafelbild neu gebaut, landet Schrift nur auf einer Folie mit derselben id und demselben Reitertitel;
+       Schrift fuer eine Folie, die es nicht mehr gibt, faellt weg. Rueckgaengig-Verlauf und Simulationen: nicht gemerkt. --- */
+window.TafelSpeicher = (function () {
+  'use strict';
+  const NAME = 'tafelbild-notizen', VERSION = 1, HALTBAR = 14 * 864e5;
+  const F = window.TafelFolien, S = window.TafelStift;
+  const leer = {bereit: Promise.resolve(), speichern: () => Promise.resolve(), vergessen: () => Promise.resolve()};
+  if (!F || !S || !window.indexedDB) return leer;
+  const seite = decodeURIComponent(location.pathname).replace(/index\.html$/, '');
+  const warte = r => new Promise((ok, f) => { r.onsuccess = () => ok(r.result); r.onerror = () => f(r.error); });
+  const fertig = tx => new Promise((ok, f) => { tx.oncomplete = () => ok(); tx.onerror = tx.onabort = () => f(tx.error); });
+  let db;
+  try {
+    const r = indexedDB.open(NAME, VERSION);
+    r.onupgradeneeded = () => ['kurz', 'voll'].forEach(n => { if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); });
+    db = warte(r);
+  } catch (e) { return leer; }                           // z. B. Datei ohne Herkunft, privater Modus
+
+  async function aufraeumen() {                          // Abgelaufenes (aller Tafelbilder) loeschen
+    const tx = (await db).transaction(['kurz', 'voll'], 'readwrite'), grenze = Date.now() - HALTBAR;
+    tx.objectStore('kurz').openCursor().onsuccess = e => {
+      const c = e.target.result;
+      if (!c) return;
+      if (!(c.value && c.value.zeit > grenze)) { c.delete(); tx.objectStore('voll').delete(c.key); }
+      c.continue();
+    };
+    return fertig(tx);
+  }
+
+  const packen = s => { const p = new Float32Array(s.pkte.length * 2);
+    s.pkte.forEach(([x, y], i) => { p[2 * i] = x; p[2 * i + 1] = y; }); return {...s, pkte: p}; };
+  const entpacken = s => { const p = []; for (let i = 0; i + 1 < s.pkte.length; i += 2) p.push([s.pkte[i], s.pkte[i + 1]]);
+    return {...s, pkte: p}; };
+
+  function zustand() {
+    const liste = F.folien(), schrift = new Map(S.alle());
+    const folien = liste.map((f, i) => ({id: f.id, titel: F.titel(f), tmp: f.classList.contains('folie-tmp'),
+      nach: i ? liste[i - 1].id : null, striche: (schrift.get(f) || []).map(packen)})).filter(e => e.tmp || e.striche.length);
+    return {zeit: Date.now(), folie: F.folie().id, folien};
+  }
+
+  let bereit = false, offen = false, uhr = null, gespeichert = false;
+  async function speichern() {
+    clearTimeout(uhr); uhr = null;
+    if (!bereit) { offen = true; return; }
+    try {
+      const v = zustand(), tx = (await db).transaction(['kurz', 'voll'], 'readwrite');
+      tx.objectStore('voll').put(v, seite);
+      tx.objectStore('kurz').put({zeit: v.zeit, striche: v.folien.reduce((n, e) => n + e.striche.length, 0),
+        tmp: v.folien.filter(e => e.tmp).length}, seite);
+      await fertig(tx);
+      gespeichert = true;
+    } catch (e) { console.warn('Tafelbild: Notizen nicht gespeichert', e); }
+  }
+  const planen = () => { clearTimeout(uhr); uhr = setTimeout(speichern, 400); };
+  document.addEventListener('tafel-schrift', planen);
+  document.addEventListener('tafel-folie', planen);
+  const jetzt = () => { if (uhr) speichern(); };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') jetzt(); });
+  addEventListener('pagehide', jetzt);
+
+  async function lesen() {
+    const tx = (await db).transaction('voll');
+    return warte(tx.objectStore('voll').get(seite));
+  }
+
+  function anwenden(v) {
+    for (const e of v.folien || []) {
+      let f = document.getElementById(e.id);
+      if (e.tmp) {
+        if (!f) {
+          const alle = F.folien(), vor = document.getElementById(e.nach) || alle[alle.length - 1];
+          f = F.einfuegen({nach: vor, nummer: Number(e.id.replace('folie-tmp-', '')) || undefined, zeigen: false});
+        }
+      } else if (!f || F.titel(f) !== e.titel) continue;   // Tafelbild neu gebaut: Folie gibt es so nicht mehr
+      if (e.striche.length) S.laden(f, e.striche.map(entpacken));
+    }
+    // Zuletzt gezeigte Folie - ausser die Adresse nennt eine andere (Link auf eine Folie) oder man hat schon geblaettert
+    const ziel = document.getElementById(v.folie), alle = F.folien();
+    if (!ziel || F.folie() !== startFolie) return;
+    const echt = alle.slice(0, alle.indexOf(ziel) + 1).reverse().find(f => !f.classList.contains('folie-tmp'));
+    if (!F.adresse || (echt && F.adresse === echt.id)) F.zeige(alle.indexOf(ziel));
+  }
+
+  const startFolie = F.folie();                        // Element: eingefuegte tmp-Folien verschieben die Nummern
+  const fertigGeladen = (async () => {
+    try {
+      await aufraeumen();
+      const v = await lesen();
+      if (v) anwenden(v);
+    } catch (e) { console.warn('Tafelbild: gemerkte Notizen nicht geladen', e); }
+    bereit = true;
+    if (offen) speichern();
+  })();
+
+  // Aus dem Zwischenspeicher des Browsers zurueck (Zurueck-Taste), inzwischen in der Uebersicht geloescht: neu laden
+  addEventListener('pageshow', e => {
+    if (e.persisted && gespeichert) lesen().then(v => { if (!v) location.reload(); }).catch(() => {});
+  });
+
+  return {
+    bereit: fertigGeladen, speichern,
+    async vergessen() {                                  // wie "Notizen loeschen" in der Uebersicht (Tests)
+      const tx = (await db).transaction(['kurz', 'voll'], 'readwrite');
+      tx.objectStore('kurz').delete(seite); tx.objectStore('voll').delete(seite);
+      return fertig(tx);
+    },
+  };
 }());
 
 </script>

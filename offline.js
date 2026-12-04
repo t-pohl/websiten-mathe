@@ -11,6 +11,8 @@
  * Uebersichtsseiten (<body data-uebersicht>):
  *   - "✓ offline" an jeder Kachel, deren Seiten vollstaendig gespeichert sind
  *   - Statuszeile mit Fortschritt und Knopf "Jetzt aktualisieren"
+ *   - Knopf "Notizen löschen" an jeder Kachel eines Tafelbilds, zu dem das Geraet Stiftschrift oder tmp-Folien
+ *     gespeichert hat (folien.js, TafelSpeicher); zweimal tippen setzt das Tafelbild auf den gebauten Stand zurueck
  */
 (function () {
   'use strict';
@@ -25,7 +27,14 @@
   const uebersicht = document.body.hasAttribute('data-uebersicht');
   const app = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const statusZeile = document.querySelector('.offline-status');
+  // Notizen der Tafelbilder (siehe unten): vor dem ersten Aufruf deklariert
+  const NOTIZEN = 'tafelbild-notizen', NOTIZEN_VERSION = 1, HALTBAR = 14 * 864e5;
+  const pfad = href => decodeURIComponent(new URL(href, location.href).pathname).replace(/index\.html$/, '');
   if (app) oberkante();
+  if (uebersicht) {
+    notizenKnoepfe();
+    addEventListener('pageshow', e => { if (e.persisted) notizenKnoepfe(); });
+  }
   let stilDa = false;
   let pilleGezeigt = false;
 
@@ -245,6 +254,83 @@
         marke.remove();
       }
     }
+  }
+
+  /* ------------------------------------------------------------ Notizen der Tafelbilder */
+
+  // Tafelbilder merken sich Stiftschrift, tmp-Folien und die zuletzt gezeigte Folie auf dem Geraet (IndexedDB, siehe
+  // TafelSpeicher in tafelbild_via_claude/skill/folien/folien.js). Aufbau hier genauso - nur gemeinsam aendern.
+  // Alle Sites liegen auf derselben Domain und teilen sich die Datenbank; Schluessel ist der Pfad der Seite.
+  // Der Knopf sitzt neben dem Link (nicht darin: ein Knopf in einem Link waere ungueltig) in einer Huelle um die Kachel.
+  // Erster Tipp: "Wirklich löschen?" (rot), zweiter Tipp innerhalb von 3 s loescht; sonst zurueck.
+  function notizenDb() {
+    return new Promise((ok, fehler) => {
+      const r = indexedDB.open(NOTIZEN, NOTIZEN_VERSION);
+      r.onupgradeneeded = () => ['kurz', 'voll'].forEach(n => {
+        if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n);
+      });
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => fehler(r.error);
+    });
+  }
+
+  async function notizenKnoepfe() {
+    if (!window.indexedDB || !document.querySelector('a.feld-kachel')) return;
+    let db;
+    try { db = await notizenDb(); } catch (e) { return; }
+    const tx = db.transaction(['kurz', 'voll'], 'readwrite'), grenze = Date.now() - HALTBAR, da = new Map();
+    tx.objectStore('kurz').openCursor().onsuccess = e => {
+      const c = e.target.result;
+      if (!c) return;
+      if (!(c.value && c.value.zeit > grenze)) { c.delete(); tx.objectStore('voll').delete(c.key); }   // abgelaufen
+      else if (c.value.striche || c.value.tmp) da.set(c.key, c.value);
+      c.continue();
+    };
+    await new Promise(ok => { tx.oncomplete = tx.onerror = tx.onabort = ok; });
+    for (const a of document.querySelectorAll('a.feld-kachel')) {
+      const eintrag = da.get(pfad(a.href)), alt = a.parentElement.querySelector(':scope > .notizen-loeschen');
+      if (alt) alt.remove();
+      if (eintrag) notizenKnopf(db, a, eintrag);
+    }
+  }
+
+  function notizenKnopf(db, a, eintrag) {
+    let huelle = a.parentElement;
+    if (!huelle.classList.contains('kachel-huelle')) {
+      huelle = document.createElement('div');
+      huelle.className = 'kachel-huelle';
+      a.replaceWith(huelle);
+      huelle.appendChild(a);
+    }
+    const teile = [];
+    if (eintrag.striche) teile.push(eintrag.striche === 1 ? '1 Strich' : `${eintrag.striche} Striche`);
+    if (eintrag.tmp) teile.push(eintrag.tmp === 1 ? '1 tmp-Folie' : `${eintrag.tmp} tmp-Folien`);
+    const titel = a.querySelector('.feld-kachel-titel');
+    const name = titel ? titel.textContent : 'dieses Tafelbild';
+    const k = document.createElement('button');
+    k.type = 'button';
+    k.className = 'notizen-loeschen';
+    k.textContent = '✎ Notizen löschen';
+    k.title = `Gespeicherte Notizen (${teile.join(', ')}, zuletzt ${uhrzeit(eintrag.zeit)}) löschen – ` +
+      'das Tafelbild beginnt dann wieder leer auf Folie 1';
+    k.setAttribute('aria-label', `Notizen zu ${name} löschen (${teile.join(', ')})`);
+    let uhr = null;
+    k.addEventListener('click', async () => {
+      if (!k.classList.contains('sicher')) {
+        k.classList.add('sicher');
+        k.textContent = 'Wirklich löschen?';
+        uhr = setTimeout(() => { k.classList.remove('sicher'); k.textContent = '✎ Notizen löschen'; }, 3000);
+        return;
+      }
+      clearTimeout(uhr);
+      k.disabled = true;
+      const tx = db.transaction(['kurz', 'voll'], 'readwrite');
+      tx.objectStore('kurz').delete(pfad(a.href));
+      tx.objectStore('voll').delete(pfad(a.href));
+      tx.oncomplete = () => k.remove();
+      tx.onerror = tx.onabort = () => { k.disabled = false; k.textContent = 'Löschen fehlgeschlagen'; };
+    });
+    huelle.appendChild(k);
   }
 
   /* ------------------------------------------------------------ Oberkante der App (iOS/iPadOS 26+) */

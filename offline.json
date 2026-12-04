@@ -1,5 +1,5 @@
 {
- "version": "b969a6fd8998215b",
+ "version": "6b9f72ee7b1a6a8d",
  "dateien": [
   {
    "url": "",
@@ -21,8 +21,8 @@
   },
   {
    "url": "8/terme/terme-2026-12-03/",
-   "hash": "108d9b2b7ec72452",
-   "bytes": 823803,
+   "hash": "9c6bcefd46c335e6",
+   "bytes": 831646,
    "art": "seite"
   },
   {
@@ -57,14 +57,14 @@
   },
   {
    "url": "offline.js",
-   "hash": "bc75d4726ba0ec4a",
-   "bytes": 15908,
+   "hash": "4e5887d9053ef583",
+   "bytes": 20303,
    "art": "datei"
   },
   {
    "url": "stil.css",
-   "hash": "f3b6db7c0c95e0d1",
-   "bytes": 4917,
+   "hash": "d22fa05aeecaca6a",
+   "bytes": 5886,
    "art": "datei"
   }
  ]
