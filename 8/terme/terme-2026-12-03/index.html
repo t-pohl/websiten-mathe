@@ -1552,6 +1552,7 @@ body.laser-an .stift-gruppe { z-index: 3001; }
 .folien-werkzeuge.schwebt { position: fixed; z-index: 3002; transform-origin: 0 0; background: #0f3d4a; border-radius: 10px;
   padding: .3rem; box-shadow: 0 6px 18px rgba(15, 61, 74, .35); }
 .stift-flaeche.aktiv.radiert { cursor: cell; }
+.stift-flaeche.aktiv.lasso.verschiebbar { cursor: move; }
 .folien-werkzeuge .stift-dicke { flex: none; width: 1.8rem; height: 1.6rem; padding: 0; justify-content: center; border-radius: 6px; }
 .folien-werkzeuge .stift-dicke:hover { background: #e3ebee; }
 .stift-dicke span { width: var(--d); height: var(--d); border-radius: 50%; background: var(--farbe, #1b1f24);
@@ -1560,6 +1561,7 @@ body.laser-an .stift-gruppe { z-index: 3001; }
 .stift-dicke.marker span { border-radius: 3px; height: calc(var(--d) + 2px); width: calc(var(--d) * .7 + 3px); }
 .folien-werkzeuge .stift-farbe:disabled { opacity: .25; cursor: default; transform: none; }
 .folien-werkzeuge .stift-dicke[aria-pressed=true] { background: #d3e0e5; box-shadow: inset 0 0 0 2px #0f3d4a; }
+.folien-werkzeuge .stift-dicke:disabled { opacity: .3; cursor: default; background: none; }
 
 /* --- Eigene Folie (art "eigen"): Block fuellt die Folie, Inhalt baut das Skript der Stunde --- */
 .block-eigen { padding: 1vh 1.5vw; }
@@ -2203,6 +2205,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   const DICKEN = {stift: [3, 5, 9], radierer: [8, 18, 36], marker: [16, 36, 72]};
   const dicke = {stift: 1, radierer: 1, marker: 1};   // gewaehlte Stufe je Werkzeug (0 duenn, 1 mittel, 2 dick)
   let an = false, farbe = FARBEN[0][1], werkzeug = 'stift', strich = null, W = 1, H = 1, zeiger = null;
+  let lasso = null;                          // {pfad: [[x, y] relativ], auswahl: Striche (null = wird noch gezogen), laenge}
   const seiten = {};                         // Folie -> Liste von Strichen {farbe, breite, pkte: [[x, y] relativ]}
   const striche = () => (seiten[window.TafelFolien.aktuell()] ||= []);
   // Rueckgaengig/Wiederholen je Folie: Stapel von Zustaenden (Listen von Strichen). Ein Zustand im Stapel ist nie die
@@ -2215,7 +2218,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     if (!v[von].length) return false;
     v[nach].push(striche());
     seiten[window.TafelFolien.aktuell()] = v[von].pop();
-    strich = null; malen(); verlaufKnoepfe();
+    strich = null; lasso = null; malen(); verlaufKnoepfe();   // Auswahl gehoert zum alten Zustand: weg
     return true;
   }
   const rueckgaengig = () => blaettern('zurueck', 'vor'), wiederholen = () => blaettern('vor', 'zurueck');
@@ -2241,6 +2244,10 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     '<button type="button" class="stift-werkzeug" data-werkzeug="marker" title="Textmarker (M): durchscheinend, Farben mischen sich" aria-label="Textmarker">' +
     '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">' +
     '<path d="m9 15 7.5-7.5a2.1 2.1 0 0 1 3 3L12 18z"/><path d="m9 15-2.5 2.5 3 3L12 18"/><path d="M3 21h4.5" stroke-linecap="round"/></g></svg></button>' +
+    '<button type="button" class="stift-werkzeug" data-werkzeug="lasso" title="Lasso: Schrift einkreisen und verschieben" aria-label="Lasso">' +
+    '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">' +
+    '<path d="M8.6 15.4C5.6 14.6 3.5 12.6 3.5 10.2 3.5 7 7.3 4.5 12 4.5s8.5 2.5 8.5 5.7-3.8 5.7-8.5 5.7" stroke-dasharray="2.2 2.6"/>' +
+    '<path d="M8.6 15.4c-1.3.9-1.2 2.6.2 3.2s1.4 2 .3 2.9"/></g></svg></button>' +
     '<button type="button" class="stift-werkzeug" data-werkzeug="radierer" title="Radierer: Striche wegwischen" aria-label="Radierer">' +
     '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">' +
     '<path d="M3.5 15.5 13 6l6 6-8 8H8z"/><path d="M8.5 10.5l6 6"/><path d="M11 20h9"/></g></svg></button>' +
@@ -2254,19 +2261,22 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
     '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></g></svg></button>');
 
-  function waehlen(w) {                     // Radierer/Marker umschalten; erneut gedrueckt = zurueck zum Stift
+  function waehlen(w) {                     // Radierer/Marker/Lasso umschalten; erneut gedrueckt = zurueck zum Stift
     werkzeug = w === 'stift' || werkzeug === w ? 'stift' : w;
     if (werkzeug === 'marker' && farbe === '#ffffff') farbe = '#facc15';
+    if (werkzeug !== 'lasso') abwaehlen();
     markieren();
   }
   function markieren() {
+    const ohneFarbe = werkzeug === 'radierer' || werkzeug === 'lasso';
     palette.querySelectorAll('.stift-farbe').forEach(b => {
-      b.setAttribute('aria-pressed', String(werkzeug !== 'radierer' && b.dataset.farbe === farbe));
+      b.setAttribute('aria-pressed', String(!ohneFarbe && b.dataset.farbe === farbe));
       b.disabled = werkzeug === 'marker' && b.dataset.farbe === '#ffffff';   // weisser Marker waere unsichtbar
     });
-    ['stift', 'radierer', 'marker'].forEach(w =>
+    ['stift', 'radierer', 'marker', 'lasso'].forEach(w =>
       palette.querySelector(`[data-werkzeug="${w}"]`).setAttribute('aria-pressed', String(werkzeug === w)));
     palette.querySelectorAll('.stift-dicke').forEach(b => {
+      b.disabled = werkzeug === 'lasso';      // das Lasso hat keine Dicke
       b.setAttribute('aria-pressed', String(Number(b.dataset.dicke) === dicke[werkzeug]));
       b.classList.toggle('radierer', werkzeug === 'radierer');
       b.classList.toggle('marker', werkzeug === 'marker');
@@ -2275,15 +2285,21 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     });
     knopf.style.setProperty('--farbe', farbe);
     flaeche.classList.toggle('radiert', werkzeug === 'radierer');
+    flaeche.classList.toggle('lasso', werkzeug === 'lasso');
   }
   palette.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.farbe) { farbe = b.dataset.farbe; if (werkzeug === 'radierer') werkzeug = 'stift'; }   // Marker bleibt Marker
+    if (b.dataset.farbe) {                    // Farbe waehlen = schreiben wollen; Marker bleibt Marker
+      farbe = b.dataset.farbe;
+      if (werkzeug === 'radierer' || werkzeug === 'lasso') { werkzeug = 'stift'; abwaehlen(); }
+    }
     else if (b.dataset.dicke) dicke[werkzeug] = Number(b.dataset.dicke);   // gilt fuer das gerade gewaehlte Werkzeug
-    else if (['stift', 'radierer', 'marker'].includes(b.dataset.werkzeug)) waehlen(b.dataset.werkzeug);
+    else if (['stift', 'radierer', 'marker', 'lasso'].includes(b.dataset.werkzeug)) waehlen(b.dataset.werkzeug);
     else if (b.dataset.werkzeug === 'loeschen') {
-      if (striche().length) { merken(striche()); seiten[window.TafelFolien.aktuell()] = []; malen(); }
+      lasso = null;
+      if (striche().length) { merken(striche()); seiten[window.TafelFolien.aktuell()] = []; }
+      malen();
     }
     else if (b.dataset.werkzeug === 'zurueck') rueckgaengig();
     else if (b.dataset.werkzeug === 'vor') wiederholen();
@@ -2373,13 +2389,111 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     if (!stift) return;
     ctx.clearRect(0, 0, W, H);
     ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const lassoPfad = () => { const v = versatz(); ctx.beginPath();
+      lasso.pfad.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x * W, (y - v) * H)); };
+    if (an && lasso && lasso.auswahl) {       // fertiges Lasso leicht getoent, unter der Schrift
+      lassoPfad(); ctx.fillStyle = 'rgba(15,61,74,.06)'; ctx.fill();
+    }
     striche().forEach(s => { if (!s.marker) zeichne(s); });
     if (an && werkzeug === 'radierer' && zeiger) {          // Radierer-Kreis zeigt, wie viel er erwischt
       ctx.shadowBlur = 0; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
       ctx.strokeStyle = '#0f3d4a'; ctx.fillStyle = 'rgba(255,255,255,.35)';
       ctx.beginPath(); ctx.arc(zeiger[0] * W, (zeiger[1] - versatz()) * H, radius(), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
+    if (an && lasso) {                       // Lasso gestrichelt; fertig: geschlossen (Endpunkt -> Startpunkt)
+      lassoStil(ctx); lassoPfad();
+      if (lasso.auswahl) ctx.closePath();
+      ctx.stroke();
+    }
     ctx.restore();
+  }
+
+  /* Lasso wie in Goodnotes: einkreisen (gestrichelt; setzt man vor dem Startpunkt ab, schliesst eine gerade Linie
+     zum Startpunkt), dann alle ausgewaehlten Striche (Stift und Textmarker) als Ganzes verschieben. Ausgewaehlt ist ein
+     Strich, wenn mindestens die Haelfte seiner Punkte im Lasso liegt. Die Auswahl bleibt nach dem Verschieben stehen
+     (nachschieben); jede Verschiebung ist ein Schritt fuers Rueckgaengigmachen. Pencil/Maus ausserhalb der Auswahl:
+     Auswahl weg und gleich ein neues Lasso; ein Finger-Tipp ausserhalb: Auswahl weg (Finger verschieben nie).
+     Striche in den Rueckgaengig-Zustaenden werden nie veraendert: Beim Verschieben ersetzen Kopien die ausgewaehlten
+     Striche in der Liste der Folie. Fluessig: Die Stiftflaeche wird je Bewegung neu gemalt (wie beim Radierer), die
+     Markerflaechen nur im Rechteck, das die ausgewaehlten Markierungen alt und neu bedecken (markerNeu). */
+  function lassoStil(c) {
+    c.shadowBlur = 0; c.lineWidth = 1.5; c.lineCap = 'butt'; c.lineJoin = 'round';
+    c.setLineDash([6, 5]); c.strokeStyle = '#0f3d4a';
+  }
+  function lassoWeiter(ab) {                 // nur die neuen Stuecke des Lassos; das Strichmuster setzt nahtlos fort
+    const p = lasso.pfad, v = versatz();
+    ctx.save(); lassoStil(ctx); ctx.lineDashOffset = lasso.laenge;
+    ctx.beginPath(); ctx.moveTo(p[ab][0] * W, (p[ab][1] - v) * H);
+    for (let i = ab + 1; i < p.length; i++) {
+      ctx.lineTo(p[i][0] * W, (p[i][1] - v) * H);
+      lasso.laenge += Math.hypot((p[i][0] - p[i - 1][0]) * W, (p[i][1] - p[i - 1][1]) * H);
+    }
+    ctx.stroke(); ctx.restore();
+  }
+  function innen(pfad, x, y) {               // Punkt im (geschlossenen) Lasso? Strahl nach rechts, Kreuzungen zaehlen
+    let drin = false;
+    for (let i = 0, j = pfad.length - 1; i < pfad.length; j = i++) {
+      const [xi, yi] = pfad[i], [xj, yj] = pfad[j];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) drin = !drin;
+    }
+    return drin;
+  }
+  function auswaehlen() {                    // Lasso fertig gezogen: Striche waehlen; leere Auswahl = kein Lasso
+    const p = lasso.pfad;
+    const auswahl = p.length < 3 ? [] : striche().filter(s =>
+      s.pkte.reduce((n, [x, y]) => n + innen(p, x, y), 0) * 2 >= s.pkte.length);
+    lasso = auswahl.length ? {...lasso, auswahl} : null;
+    malen('stift');
+  }
+  function abwaehlen() {
+    flaeche.classList.remove('verschiebbar');
+    if (lasso) { lasso = null; malen('stift'); }
+  }
+  function getroffen([x, y]) {               // in der Auswahl: im Lasso oder auf einem ausgewaehlten Strich
+    if (!lasso || !lasso.auswahl) return false;
+    return innen(lasso.pfad, x, y) || lasso.auswahl.some(s =>
+      s.pkte.some(([px, py]) => Math.hypot((px - x) * W, (py - y) * H) < s.breite * W / 2 + 10));
+  }
+  function anfassen(p) {                     // Verschieben beginnt: Kopien statt der ausgewaehlten Striche
+    const paare = lasso.auswahl.map(s => [s, {...s}]), kopie = new Map(paare);
+    const vorher = striche();
+    seiten[window.TafelFolien.aktuell()] = vorher.map(s => kopie.get(s) || s);
+    lasso.auswahl = paare.map(([, k]) => k);
+    const marker = paare.filter(([s]) => s.marker).map(([s]) => s);
+    let mbox = null;                          // Rechteck (relativ) um die ausgewaehlten Markierungen
+    if (marker.length) {
+      mbox = [Infinity, Infinity, -Infinity, -Infinity];
+      marker.forEach(s => s.pkte.forEach(([x, y]) => {
+        mbox[0] = Math.min(mbox[0], x); mbox[1] = Math.min(mbox[1], y); mbox[2] = Math.max(mbox[2], x); mbox[3] = Math.max(mbox[3], y);
+      }));
+      mbox.rand = Math.max(...marker.map(s => s.breite)) * W / 2 + 2;
+    }
+    strich = {verschieben: true, start: p, dx: 0, dy: 0, vorher, paare, pfad: lasso.pfad, mbox};
+  }
+  function verschieben([x, y]) {
+    const s = strich, dx = x - s.start[0], dy = y - s.start[1], adx = s.dx, ady = s.dy;
+    if (dx === adx && dy === ady) return;
+    s.dx = dx; s.dy = dy;
+    s.paare.forEach(([o, k]) => { k.pkte = o.pkte.map(([px, py]) => [px + dx, py + dy]); });
+    lasso.pfad = s.pfad.map(([px, py]) => [px + dx, py + dy]);
+    if (s.mbox) {
+      const [x0, y0, x1, y1] = s.mbox, r = s.mbox.rand, v = versatz();
+      markerNeu((Math.min(adx, dx) + x0) * W - r, (Math.min(ady, dy) + y0 - v) * H - r,
+        (Math.max(adx, dx) + x1) * W + r, (Math.max(ady, dy) + y1 - v) * H + r);
+    }
+    malen('stift');
+  }
+  function markerNeu(x0, y0, x1, y1) {       // Markerflaechen nur in diesem Rechteck (px der Folie) neu malen und mischen
+    const X0 = Math.max(0, Math.floor(x0 * mr)), Y0 = Math.max(0, Math.floor(y0 * mr));   // aufs Pixelraster: keine Naehte
+    const X1 = Math.min(markerFlaeche.width, Math.ceil(x1 * mr)), Y1 = Math.min(markerFlaeche.height, Math.ceil(y1 * mr));
+    if (X1 <= X0 || Y1 <= Y0) return;
+    const x = X0 / mr, y = Y0 / mr, w = (X1 - X0) / mr, h = (Y1 - Y0) / mr;
+    markerEbenen.forEach((c, f) => {
+      c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.clearRect(x, y, w, h);
+      striche().forEach(s => { if (s.marker && s.farbe === f) zeichne(s); });
+      c.restore();
+    });
+    mischen(X0, Y0, X1 - X0, Y1 - Y0);
   }
 
   // iPad: Vollbild waehrend des Schreibens verlassen und danach wiederherstellen (wie beim Laser, siehe dort)
@@ -2401,7 +2515,8 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
         if (rf) { const pr = rf.call(el); if (pr && pr.catch) pr.catch(() => {}); }
       }
     }
-    an = neu; strich = null; zeiger = null;
+    an = neu; strich = null; zeiger = null; lasso = null;
+    flaeche.classList.remove('verschiebbar');
     flaeche.classList.toggle('aktiv', an);
     palette.hidden = !an;
     knopf.setAttribute('aria-pressed', String(an));
@@ -2412,7 +2527,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     return vorher;
   }
   window.TafelStift = {schalten, an: () => an, malen: () => malen(), striche: () => striche().length, rueckgaengig, wiederholen,
-    werkzeug: () => werkzeug,
+    werkzeug: () => werkzeug, auswahl: () => (lasso && lasso.auswahl ? lasso.auswahl.length : 0),
     breite: () => striche().length ? striche()[striche().length - 1].breite * 1600 : null};
 
   // Blatt-Folien scrollen nach unten (bis 3 x): Striche liegen in Inhaltskoordinaten (y plus Scrollversatz in H),
@@ -2433,11 +2548,24 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   // nie, sie navigieren: ein oder zwei Finger verschieben, zwei Finger zoomen (touch-action: pan-x pan-y pinch-zoom).
   const schreibt = e => e.pointerType !== 'touch';
   let stiftUnten = false;                                  // Pencil liegt auf (fuer Browser ohne Touch.touchType)
+  let tipp = null;                                         // Finger liegt auf, solange eine Auswahl steht (Tipp = abwaehlen)
   flaeche.addEventListener('pointerdown', e => {
-    if (!an || e.button > 0 || !schreibt(e)) return;      // Finger: Browser verschiebt/zoomt
+    if (!schreibt(e)) {                                    // Finger: Browser verschiebt/zoomt
+      tipp = an && lasso && lasso.auswahl && !tipp ? {id: e.pointerId, x: e.clientX, y: e.clientY} : null;   // 2. Finger: kein Tipp
+      return;
+    }
+    if (!an || e.button > 0) return;
     e.preventDefault();
     if (e.pointerType === 'pen') stiftUnten = true;
     flaeche.setPointerCapture(e.pointerId);
+    if (werkzeug === 'lasso') {
+      const p = pos(e);
+      if (getroffen(p)) { anfassen(p); return; }           // in der Auswahl: verschieben
+      lasso = {pfad: [p], auswahl: null, laenge: 0};      // sonst: alte Auswahl weg, neues Lasso
+      strich = {lasso: true};
+      flaeche.classList.remove('verschiebbar');
+      malen('stift'); return;
+    }
     if (werkzeug === 'radierer') {          // ein Wischen = ein Schritt fuers Rueckgaengigmachen (siehe absetzen)
       strich = {radierer: true, vorher: striche().slice()};
       zeiger = pos(e); radieren(e); malen(); return;
@@ -2451,18 +2579,33 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   flaeche.addEventListener('pointermove', e => {
     if (!schreibt(e)) return;
     if (an && werkzeug === 'radierer') { zeiger = pos(e); if (!strich) { malen('stift'); return; } }
+    if (an && werkzeug === 'lasso' && !strich && lasso && lasso.auswahl && e.pointerType === 'mouse')
+      flaeche.classList.toggle('verschiebbar', getroffen(pos(e)));   // Maus: Zeiger zeigt, wo man anfassen kann
     if (!strich) return;
     const liste = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+    if (strich.verschieben) { verschieben(pos(e)); return; }
+    if (strich.lasso) {
+      const ab = lasso.pfad.length - 1;
+      (liste.length ? liste : [e]).forEach(c => lasso.pfad.push(pos(c)));
+      lassoWeiter(ab); return;
+    }
     if (strich.radierer) { (liste.length ? liste : [e]).forEach(radieren); malen(); return; }
     const ab = strich.pkte.length - 1;
     (liste.length ? liste : [e]).forEach(c => strich.pkte.push(pos(c)));
     weiter(strich, ab);
   });
   const absetzen = e => {
-    if (!schreibt(e)) return;
+    if (!schreibt(e)) {                    // Finger-Tipp (kaum bewegt, nicht vom Browser uebernommen) ausserhalb: abwaehlen
+      if (tipp && tipp.id === e.pointerId && e.type === 'pointerup' &&
+          Math.hypot(e.clientX - tipp.x, e.clientY - tipp.y) < 12 && !getroffen(pos(e))) abwaehlen();
+      if (tipp && tipp.id === e.pointerId) tipp = null;
+      return;
+    }
     if (e.pointerType === 'pen') stiftUnten = false;
-    if (strich && strich.radierer && strich.vorher.length !== striche().length) merken(strich.vorher);
-    if (strich && !strich.radierer) weiter(strich, strich.pkte.length - 1, true);   // Endstueck bis zum Endpunkt
+    if (strich && strich.lasso) auswaehlen();   // setzt man vor dem Startpunkt ab, schliesst sich das Lasso von selbst
+    else if (strich && strich.verschieben) { if (strich.dx || strich.dy) merken(strich.vorher); }
+    else if (strich && strich.radierer) { if (strich.vorher.length !== striche().length) merken(strich.vorher); }
+    else if (strich) weiter(strich, strich.pkte.length - 1, true);   // Endstueck bis zum Endpunkt
     strich = null;
     if (e.pointerType !== 'mouse' && zeiger) { zeiger = null; malen('stift'); } };
   flaeche.addEventListener('pointerup', absetzen);
@@ -2505,9 +2648,9 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     if (e.ctrlKey || e.altKey || e.metaKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     if (e.key === 's' || e.key === 'S') schalten(!an);
     else if ((e.key === 'm' || e.key === 'M') && an) waehlen('marker');
-    else if (e.key === 'Escape' && an) schalten(false);
+    else if (e.key === 'Escape' && an) { if (lasso) abwaehlen(); else schalten(false); }   // erst die Auswahl weg
   });
-  document.addEventListener('tafel-folie', () => { strich = null; malen(); verlaufKnoepfe(); });
+  document.addEventListener('tafel-folie', () => { strich = null; lasso = null; malen(); verlaufKnoepfe(); });
   new ResizeObserver(groesse).observe(bereich);
   markieren();
   verlaufKnoepfe();
