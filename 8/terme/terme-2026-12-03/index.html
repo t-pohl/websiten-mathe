@@ -2901,7 +2901,8 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
      (Radierer, Lasso, Ecken und Speichern wie bei jeder geraden Linie) ueber alle Projektionen des Stifts auf die Kante.
      Projektionen summieren kein Rauschen. Radierer und Lasso arbeiten durch das Lineal hindurch.
      Zustand (linie, geste) nicht am Strich: TafelSpeicher und Lasso kopieren Striche mit allen Feldern. */
-  const LINEAL_PX = 76, LINEAL_FANG = 25, LINEAL_CM = 50;
+  const LINEAL_PX = 152,   /* doppelt so breit wie zuerst (76): mit dem Finger leichter zu fassen */
+    LINEAL_FANG = 25, LINEAL_CM = 50;
   const lineale = new Map();                               // Folien-Element -> {an, x, y, winkel (Grad)}
   const lineal = () => lineale.get(folie());
   let lr = 1;                                              // Aufloesung der Linealflaeche (wie die Stiftflaeche)
@@ -2947,16 +2948,16 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     c.beginPath(); c.moveTo(t0, -h + px / 2); c.lineTo(t1, -h + px / 2); c.moveTo(t0, h - px / 2); c.lineTo(t1, h - px / 2); c.stroke();
     c.strokeStyle = '#3a3f47'; c.beginPath();
     for (let i = Math.ceil(t0 / mm); i <= t1 / mm; i++) {  // mm kurz, 5 mm mittel, cm lang (mm nur, wenn sie nicht verschwimmen)
-      const l = i % 10 === 0 ? 15 : i % 5 === 0 ? 10 : mm / px >= 3 ? 6 : 0;
+      const l = i % 10 === 0 ? 20 : i % 5 === 0 ? 13 : mm / px >= 3 ? 8 : 0;
       if (!l) continue;
       c.moveTo(i * mm, -h); c.lineTo(i * mm, -h + l * px); c.moveTo(i * mm, h); c.lineTo(i * mm, h - l * px);
     }
     c.stroke();
-    c.fillStyle = '#2b3038'; c.font = `${11 * px}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
-    for (let k = Math.ceil(t0 / cm); k <= t1 / cm; k++) if (Math.abs(k * cm) > 22 * px) c.fillText(String(Math.abs(k)), k * cm, -h + 25 * px);
-    c.beginPath(); c.arc(0, 0, 14 * px, 0, 2 * Math.PI);  // Winkel im Kreis bei der 0
+    c.fillStyle = '#2b3038'; c.font = `${13 * px}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (let k = Math.ceil(t0 / cm); k <= t1 / cm; k++) c.fillText(String(Math.abs(k)), k * cm, -h + 31 * px);
+    c.beginPath(); c.arc(0, 0, 19 * px, 0, 2 * Math.PI);  // Winkel im Kreis unter der 0
     c.fillStyle = 'rgba(255, 255, 255, .92)'; c.fill(); c.stroke();
-    c.fillStyle = '#1b1f24'; c.font = `600 ${10.5 * px}px system-ui, sans-serif`; c.fillText(grad(w) + '°', 0, .5 * px);
+    c.fillStyle = '#1b1f24'; c.font = `600 ${13 * px}px system-ui, sans-serif`; c.fillText(grad(w) + '°', 0, .5 * px);
   }
   // Zeichnen am Lineal: Kante (relativ, schon um die halbe Strichbreite nach aussen versetzt) und Projektionen darauf
   const projektion = (l, p) => (p[0] - l.o[0]) * W * l.u[0] + (p[1] - l.o[1]) * H * l.u[1];
