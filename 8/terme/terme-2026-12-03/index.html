@@ -1560,7 +1560,7 @@ body.laser-an .folien-werkzeuge .folien-neu { position: relative; z-index: 3001;
 /* Textmarker: unter der Schrift, multipliziert mit der Folie -> durchscheinend, Text bleibt dunkel, Farben mischen sich */
 .marker-flaeche { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 49; pointer-events: none; mix-blend-mode: multiply; }
 /* Lineal: ueber dem Textmarker, unter der Schrift (steht im DOM vor .stift-flaeche); Ereignisse kommen ueber die Stiftflaeche */
-.lineal-flaeche { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 50; pointer-events: none; }
+.lineal-flaeche { position: absolute; left: 0; top: 0; z-index: 50; pointer-events: none; }   /* Lage und Groesse: folien.js (sichtbarer Ausschnitt) */
 .stift-flaeche.aktiv { pointer-events: auto; cursor: crosshair; touch-action: pan-x pan-y pinch-zoom; -webkit-user-select: none; user-select: none;
   -webkit-touch-callout: none; }
 /* Hineingezoomt: Werkzeuge (Stift samt Leiste, Laser, Vollbild) schweben im sichtbaren Ausschnitt (Position/Massstab
@@ -1600,11 +1600,14 @@ body.laser-an .folien-werkzeuge .folien-neu { position: relative; z-index: 3001;
    ohne Skript die Fensterbreite). Das Blatt ist so etwa 31 Kaestchen breit. */
 .folie-blatt > .blatt { --kaestchen: var(--cm, calc(100vw / 32)); background-color: #fff; border-radius: 4px;
   box-shadow: 0 1px 3px rgba(15, 61, 74, .18), 0 6px 18px rgba(15, 61, 74, .08); background-position: -1px -1px; }
+/* Muster als repeating-linear-gradient ueber das ganze Blatt, nicht als Kachel (background-size): Safari rundet die
+   Kachel auf ganze Geraetepixel (iPad: 33,75 px x 2 = 67,5 -> 67), der Fehler summierte sich nach aussen (nach 15 cm
+   gut 1 mm neben dem Lineal). */
 .folie-blatt > .blatt-kariert { background-image:
-  linear-gradient(to right, #c5d6e3 1px, transparent 1px), linear-gradient(to bottom, #c5d6e3 1px, transparent 1px);
-  background-size: var(--kaestchen) var(--kaestchen); }
-.folie-blatt > .blatt-liniert { background-image: linear-gradient(to bottom, #c5d6e3 1px, transparent 1px);
-  background-size: 100% calc(var(--kaestchen) * 1.4); }
+  repeating-linear-gradient(to right, #c5d6e3 0 1px, transparent 1px var(--kaestchen)),
+  repeating-linear-gradient(to bottom, #c5d6e3 0 1px, transparent 1px var(--kaestchen)); }
+.folie-blatt > .blatt-liniert { background-image:
+  repeating-linear-gradient(to bottom, #c5d6e3 0 1px, transparent 1px calc(var(--kaestchen) * 1.4)); }
 .folie-blatt .blatt h2 { font-size: clamp(1.3rem, 2.4vw, 2.6rem); color: #0f3d4a; margin: calc(var(--kaestchen) * .4) 0 0
   calc(var(--kaestchen) * 1); line-height: calc(var(--kaestchen) * 2 - 2px); }
 /* Arbeitsauftrag oben auf dem Blatt ("text"): weiss hinterlegt, darunter bleibt das Muster frei. */
@@ -2511,7 +2514,6 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     mr = Math.max(1, r / 2);
     markerFlaeche.width = Math.round(W * mr); markerFlaeche.height = Math.round(H * mr);
     markerEbenen.forEach(markerGroesse);
-    lr = r;
     bereich.style.setProperty('--cm', W * LINEAL_CM / 1600 + 'px');   // Kaestchen der Blatt-Folien = 1 cm am Lineal
     malen();
   }
@@ -2757,21 +2759,22 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     breite: () => striche().length ? striche()[striche().length - 1].breite * 1600 : null,
     // fuer Tests: Punkte des letzten Strichs in px der Folie
     punkte: () => striche().length ? striche()[striche().length - 1].pkte.map(([x, y]) => [x * W, y * H]) : null,
-    // fuer Tests: Lineal der aktuellen Folie (x, y: Mitte in px wie getBoundingClientRect; winkel 0-180 Grad; dicke und
-    // cm in px der Seite); mit Angaben setzen (fehlende bleiben)
+    // fuer Tests: Lineal der aktuellen Folie (x, y: Mitte des Bands in px wie getBoundingClientRect; winkel 0-180 Grad;
+    // anker: Kante, die beim Zoomen liegen bleibt; dicke und cm in px der Seite); mit Angaben setzen (fehlende bleiben)
     lineal(neu) {
       const r = flaeche.getBoundingClientRect();
       if (neu) {
-        const z = lineal() || (lineale.set(folie(), {an: false, x: .5, y: .5 + versatz(), winkel: 0}), lineal());
+        const z = lineal() || (lineale.set(folie(), {an: false, x: .5, y: .5 + versatz(), winkel: 0, anker: 0}), lineal());
+        const m = linealMitte(z);
         if ('an' in neu) z.an = neu.an;
-        if ('x' in neu) z.x = (neu.x - r.left) / W;
-        if ('y' in neu) z.y = (neu.y - r.top) / H + versatz();
         if ('winkel' in neu) z.winkel = neu.winkel;
+        if ('anker' in neu) z.anker = neu.anker;
+        mitteSetzen(z, 'x' in neu ? neu.x - r.left : m.cx, 'y' in neu ? neu.y - r.top : m.cy);
         linealMalen(); markieren();
       }
-      const z = lineal();
-      return {an: Boolean(z && z.an), sichtbar: Boolean(linealLage()), x: z ? r.left + z.x * W : null,
-        y: z ? r.top + (z.y - versatz()) * H : null, winkel: z ? grad(z.winkel) : null, dicke: LINEAL_PX / zoom(), cm: LINEAL_CM * W / 1600};
+      const z = lineal(), m = z && linealMitte(z);
+      return {an: Boolean(z && z.an), sichtbar: Boolean(linealLage()), x: z ? r.left + m.cx : null, y: z ? r.top + m.cy : null,
+        winkel: z ? grad(z.winkel) : null, anker: z ? z.anker || 0 : null, dicke: LINEAL_PX / zoom(), cm: LINEAL_CM * W / 1600};
     },
     // fuer TafelSpeicher: alle Folien mit Schrift [[Folien-Element, Striche]] bzw. gemerkte Schrift vor die Folie legen
     alle: () => [...seiten].filter(([, l]) => l.length), markerFarbe,
@@ -2906,18 +2909,29 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
      Zustand (linie, geste) nicht am Strich: TafelSpeicher und Lasso kopieren Striche mit allen Feldern. */
   const LINEAL_PX = 152,   /* doppelt so breit wie zuerst (76): mit dem Finger leichter zu fassen */
     LINEAL_FANG = 25, LINEAL_CM = 50;
-  const lineale = new Map();                               // Folien-Element -> {an, x, y, winkel (Grad)}
+  // Folien-Element -> {an, x, y, winkel (Grad), anker}. x, y: der Ankerpunkt (relativ wie die Striche): die Mitte der
+  // Kante, an der zuletzt gezeichnet wurde (anker -1 oben / +1 unten bezogen auf n), vorher die Mitte des Bands (0).
+  // Beim Zoomen wird das Band auf dem Bildschirm gleich dick, in der Folie also schmaler: Die Anker-Kante bleibt liegen,
+  // die Linie, die man an ihr gezogen hat, liegt weiter an. Frueher blieb die Mitte liegen und beide Kanten rueckten
+  // beim Hineinzoomen nach innen - das Lineal lag nicht mehr an der Linie (Bildschirmaufnahme vom iPad).
+  const lineale = new Map();
   const lineal = () => lineale.get(folie());
-  let lr = 1;                                              // Aufloesung der Linealflaeche (wie die Stiftflaeche)
   let linie = null;                                        // Strich am Lineal: {s, o: Kante (relativ), u, t0, t1, kante, winkel}
   let geste = null;                                        // Finger auf dem Lineal: {ids, basis}
   const grad = w => Math.round(((w % 180) + 180) % 180) % 180;
+  function linealMitte(z) {                                // Mitte des Bands in px der Flaeche und halbe Dicke
+    const a = z.winkel * Math.PI / 180, n = [Math.sin(a), Math.cos(a)], h = LINEAL_PX / 2 / zoom(), k = z.anker || 0;
+    return {cx: z.x * W - n[0] * k * h, cy: (z.y - versatz()) * H - n[1] * k * h, n, h};
+  }
+  function mitteSetzen(z, cx, cy) {                        // Mitte in px der Flaeche -> Ankerpunkt (Anker-Kante bleibt)
+    const a = z.winkel * Math.PI / 180, n = [Math.sin(a), Math.cos(a)], h = LINEAL_PX / 2 / zoom(), k = z.anker || 0;
+    z.x = (cx + n[0] * k * h) / W; z.y = (cy + n[1] * k * h) / H + versatz();
+  }
   function linealLage() {                                  // sichtbares Lineal der Folie in px der Flaeche, sonst null
     const z = lineal();
     if (!an || !z || !z.an) return null;
-    const a = z.winkel * Math.PI / 180;
-    return {cx: z.x * W, cy: (z.y - versatz()) * H, u: [Math.cos(a), -Math.sin(a)], n: [Math.sin(a), Math.cos(a)],
-      h: LINEAL_PX / 2 / zoom()};
+    const a = z.winkel * Math.PI / 180, m = linealMitte(z);
+    return {cx: m.cx, cy: m.cy, u: [Math.cos(a), -Math.sin(a)], n: m.n, h: m.h};
   }
   const quer = (g, x, y) => (x - g.cx) * g.n[0] + (y - g.cy) * g.n[1];
   function linealSchalten() {
@@ -2927,26 +2941,38 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
       const r = flaeche.getBoundingClientRect();
       const mx = vv ? vv.offsetLeft + vv.width / 2 : r.left + r.width / 2, my = vv ? vv.offsetTop + vv.height / 2 : r.top + r.height / 2;
       const x = Math.min(W, Math.max(0, (mx - r.left) * W / (r.width || W))), y = Math.min(H, Math.max(0, (my - r.top) * H / (r.height || H)));
-      lineale.set(folie(), {an: true, x: x / W, y: y / H + versatz(), winkel: 0});
+      lineale.set(folie(), {an: true, x: x / W, y: y / H + versatz(), winkel: 0, anker: 0});
     }
     linealMalen();
   }
+  // Die Linealflaeche deckt nur den sichtbaren Ausschnitt ab (beim Pinch-Zoom: visualViewport), dafuer in voller
+  // Aufloesung (devicePixelRatio x Zoom): Zahlen und Striche bleiben auch stark gezoomt scharf. Frueher deckte sie die
+  // ganze Folie ab; mit der Grenze von ~12 Mio. Pixeln hatte sie gezoomt nur ein Drittel der noetigen Aufloesung.
   function linealMalen() {
     const g = linealLage(), c = lctx;
     if (!g) { if (linealFlaeche.width > 1) linealFlaeche.width = linealFlaeche.height = 1; return; }   // Speicher frei
-    const bw = Math.round(W * lr), bh = Math.round(H * lr);
+    const r = bereich.getBoundingClientRect();
+    let x0 = 0, y0 = 0, x1 = W, y1 = H;                    // sichtbarer Teil der Folienflaeche in ihren px
+    if (vv) {
+      x0 = Math.max(0, Math.floor(vv.offsetLeft - r.left)); y0 = Math.max(0, Math.floor(vv.offsetTop - r.top));
+      x1 = Math.min(W, Math.ceil(vv.offsetLeft + vv.width - r.left)); y1 = Math.min(H, Math.ceil(vv.offsetTop + vv.height - r.top));
+    }
+    if (x1 - x0 < 1 || y1 - y0 < 1) { linealFlaeche.width = linealFlaeche.height = 1; return; }
+    const fw = x1 - x0, fh = y1 - y0, rr = Math.min((window.devicePixelRatio || 1) * zoom(), Math.sqrt(12e6 / (fw * fh)));
+    const bw = Math.round(fw * rr), bh = Math.round(fh * rr), st = linealFlaeche.style;
+    st.left = x0 + 'px'; st.top = y0 + 'px'; st.width = fw + 'px'; st.height = fh + 'px';
     if (linealFlaeche.width !== bw || linealFlaeche.height !== bh) { linealFlaeche.width = bw; linealFlaeche.height = bh; }
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, bw, bh);
     const w = lineal().winkel, px = 1 / zoom(), h = g.h, cm = LINEAL_CM * W / 1600, mm = cm / 10;
     let d = ((w % 180) + 180) % 180;                       // gezeichnet zwischen -90 und 90 Grad: Zahlen nie kopfueber
     if (d > 90) d -= 180;
-    const b = d * Math.PI / 180, ux = Math.cos(b), uy = -Math.sin(b);
-    c.setTransform(lr, 0, 0, lr, 0, 0); c.translate(g.cx, g.cy); c.rotate(-b);
-    // sichtbarer Teil des (unendlich langen) Bands: die Ecken der Flaeche auf seine Laengsrichtung projiziert
-    const t = [[0, 0], [W, 0], [0, H], [W, H]].map(([x, y]) => (x - g.cx) * ux + (y - g.cy) * uy);
+    const b = d * Math.PI / 180, ux = Math.cos(b), uy = -Math.sin(b), sx = bw / fw, sy = bh / fh;
+    c.setTransform(sx, 0, 0, sy, -x0 * sx, -y0 * sy); c.translate(g.cx, g.cy); c.rotate(-b);
+    // sichtbarer Teil des (unendlich langen) Bands: die Ecken des Ausschnitts auf seine Laengsrichtung projiziert
+    const t = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => (x - g.cx) * ux + (y - g.cy) * uy);
     const t0 = Math.min(...t) - 2, t1 = Math.max(...t) + 2;
     c.fillStyle = 'rgba(226, 228, 233, .6)'; c.fillRect(t0, -h, t1 - t0, 2 * h);
-    c.lineWidth = Math.max(px, 1 / lr);                    // 1 Bildschirm-px, aber nie duenner als ein Pixel der Flaeche
+    c.lineWidth = Math.max(px, 1 / rr);                    // 1 Bildschirm-px, aber nie duenner als ein Pixel der Flaeche
     c.strokeStyle = 'rgba(40, 44, 52, .45)';
     c.beginPath(); c.moveTo(t0, -h + px / 2); c.lineTo(t1, -h + px / 2); c.moveTo(t0, h - px / 2); c.lineTo(t1, h - px / 2); c.stroke();
     c.strokeStyle = '#3a3f47'; c.beginPath();
@@ -2969,6 +2995,8 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     const v = versatz(), q = quer(g, p[0] * W, (p[1] - v) * H);
     if (Math.abs(q) > g.h + LINEAL_FANG / zoom()) return null;
     const k = q < 0 ? -1 : 1, d = k * (g.h + s.breite * W / 2);
+    const z = lineal();
+    if (z.anker !== k) { z.anker = k; mitteSetzen(z, g.cx, g.cy); }   // diese Kante bleibt beim Zoomen liegen
     const l = {s, o: [(g.cx + g.n[0] * d) / W, (g.cy + g.n[1] * d) / H + v], u: g.u, kante: k, winkel: grad(lineal().winkel)};
     l.t0 = l.t1 = projektion(l, p);
     s.pkte = [punktAuf(l, l.t0)];
@@ -2979,8 +3007,8 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     return [(t.clientX - r.left) * W / (r.width || W), (t.clientY - r.top) * H / (r.height || H)]; };
   const fingerVon = (e, id) => [...e.touches].find(t => t.identifier === id);
   function gesteBasis(e) {                                 // Lage beim Aufsetzen/Abheben eines Fingers: neu bezogen
-    const z = lineal();
-    geste.basis = {p: geste.ids.map(id => fingerPx(fingerVon(e, id))), cx: z.x * W, cy: (z.y - versatz()) * H, winkel: z.winkel};
+    const z = lineal(), m = linealMitte(z);
+    geste.basis = {p: geste.ids.map(id => fingerPx(fingerVon(e, id))), cx: m.cx, cy: m.cy, winkel: z.winkel};
   }
   document.addEventListener('touchstart', e => {
     const neu = [...e.changedTouches].filter(t => t.touchType !== 'stylus');
@@ -3012,8 +3040,8 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
       cx = m[0] + rx * co - ry * si; cy = m[1] + rx * si + ry * co;
       w = b.winkel - dw * 180 / Math.PI;                   // Bildschirm: y nach unten, Winkel gegen den Uhrzeigersinn
     }
-    z.x = Math.min(W, Math.max(0, cx)) / W; z.y = Math.min(H, Math.max(0, cy)) / H + versatz();
     z.winkel = ((w % 360) + 360) % 360;
+    mitteSetzen(z, Math.min(W, Math.max(0, cx)), Math.min(H, Math.max(0, cy)));
     linealMalen();
   }, {capture: true, passive: false});
   const gesteEnde = e => {
@@ -3031,9 +3059,10 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     if (!e.altKey || e.ctrlKey || !linealLage()) return;
     e.preventDefault(); e.stopImmediatePropagation();
     const d = e.deltaY || e.deltaX, px = e.deltaMode === 1 ? d * 40 : e.deltaMode === 2 ? d * 800 : d;
-    const z = lineal();
+    const z = lineal(), m = linealMitte(z);
     const w = Math.sign(px) * Math.min(5, Math.abs(px) / 10);   // Raste: je Browser 60-120 px -> immer 5 Grad
     z.winkel = (((z.winkel - w) % 360) + 360) % 360;
+    mitteSetzen(z, m.cx, m.cy);
     linealMalen();
   }, {passive: false});
 
