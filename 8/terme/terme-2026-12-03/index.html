@@ -2733,15 +2733,20 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   }
   /* Gerade Linie wie in Goodnotes: Bleibt der Stift am Ende eines Strichs liegen (GERADE_MS, dabei hoechstens RUHE_PX
      bewegt), wird der Strich zur geraden Linie vom Anfang bis zur Stiftspitze. Nur wenn er ungefaehr gerade war
-     (Abstand zur Verbindungslinie hoechstens 12 % ihrer Laenge, Weg hoechstens 1,25-mal so lang) und nicht zu kurz:
+     (Abstand zur Verbindungslinie hoechstens 12 % ihrer Laenge, nie weiter als RUECK_MAX zurueck, also nicht hin und
+     her) und nicht zu kurz:
      Handschrift mit Pausen bleibt, wie sie ist; nie wird eine Kurve daraus (Goodnotes macht Boegen). Danach zieht der
      Stift das Ende der Linie mit, bis er abgesetzt wird; bis RASTER_GRAD an waagrecht oder senkrecht rastet sie ein.
      Stift und Textmarker; Pencil und Maus.
      Bisher schiefgegangen: 600 ms Ruhe. Auf dem iPad endet ein ruhender Pencil nach etwa 0,5 s oft mit pointercancel
      (iOS-Langdruck), dann wurde nie etwas gerade. Darum kuerzer, und ein pointercancel nach RUHE_MIN_MS Ruhe zaehlt
      wie abgewartet. Mit ?stift-diagnose in der Adresse zeigt ein Kaestchen unten links, wie der letzte Strich endete.
+     Auch schiefgegangen: die Weglaenge (hoechstens 1,25-mal die Verbindungslinie) als Mass fuer hin und her. Der Pencil
+     meldet Hunderte leicht verrauschte Punkte (1-2 px), das Rauschen summiert sich: sichtbar gerade Striche kamen auf
+     1,3-1,75 (Diagnose vom iPad). Der groesste Rueckweg entlang der Linie summiert nichts, Rauschen bleibt bei ~10 px.
      Der Zustand (ruhe) liegt nicht am Strich: TafelSpeicher und Lasso kopieren Striche mit allen Feldern. */
   const GERADE_MS = 450, RUHE_MIN_MS = 200, RUHE_PX = 6, RASTER_GRAD = 8;
+  const RUECK_MAX = l => Math.max(20, .15 * l);              // erlaubter Rueckweg in px bei Linienlaenge l
   let ruhe = null;                                         // {pkt: wo der Stift zur Ruhe kam, seit, timer}
   let gerade = null;                                       // der Strich, der gerade zur Linie wurde (bis zum Absetzen)
   let pruefung = '';                                       // Ergebnis von begradigen (fuer die Diagnose)
@@ -2765,14 +2770,16 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     const p = s.pkte, a = p[0], e = p[p.length - 1];
     const lx = (e[0] - a[0]) * W, ly = (e[1] - a[1]) * H, l = Math.hypot(lx, ly);
     if (l < 30 * W / 1600) { pruefung = `zu kurz (${l.toFixed(0)} px)`; return; }   // Punkt oder kurzes Haekchen
-    let weg = 0, abstand = 0, q = a;                       // Weg in Schritten ab 4 px: Zittern zaehlt nicht
+    // Abstand quer zur Linie; Rueckweg: wie weit der Stift entlang der Linie hinter seinen weitesten Punkt zurueckging
+    let abstand = 0, rueck = 0, weitest = 0;
     for (let i = 1; i < p.length; i++) {
-      const d = Math.hypot((p[i][0] - q[0]) * W, (p[i][1] - q[1]) * H);
-      if (d >= 4 || i === p.length - 1) { weg += d; q = p[i]; }
-      abstand = Math.max(abstand, Math.abs(lx * (p[i][1] - a[1]) * H - ly * (p[i][0] - a[0]) * W) / l);
+      const dx = (p[i][0] - a[0]) * W, dy = (p[i][1] - a[1]) * H;
+      abstand = Math.max(abstand, Math.abs(lx * dy - ly * dx) / l);
+      const t = (lx * dx + ly * dy) / l;
+      weitest = Math.max(weitest, t); rueck = Math.max(rueck, weitest - t);
     }
-    pruefung = `Abstand ${(100 * abstand / l).toFixed(1)} % (max 12), Weg ${(weg / l).toFixed(2)} (max 1.25)`;
-    if (abstand > .12 * l || weg > 1.25 * l) { pruefung = 'krumm: ' + pruefung; return; }
+    pruefung = `Abstand ${(100 * abstand / l).toFixed(1)} % (max 12), zurück ${rueck.toFixed(0)} px (max ${RUECK_MAX(l).toFixed(0)})`;
+    if (abstand > .12 * l || rueck > RUECK_MAX(l)) { pruefung = 'krumm: ' + pruefung; return; }
     pruefung = 'GERADE: ' + pruefung;
     gerade = s;
     linieZiehen(s, e);
