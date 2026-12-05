@@ -2616,10 +2616,39 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     }
     return drin;
   }
+  /* Treffer auf Striche ueber ihre Strecken, nicht ueber ihre Punkte: Eine gerade Linie hat nur zwei Punkte (ihre
+     Enden) – Radierer und Lasso trafen sie frueher nur dort. Auch ein schnell gezogener Radierer springt zwischen zwei
+     Meldungen ueber duenne Linien: Darum zaehlt die Strecke, die er seit der letzten Meldung zurueckgelegt hat. */
+  function abstandPS([px, py], [ax, ay], [bx, by]) {        // Punkt zu Strecke, alles in px
+    const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+    const t = l2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2)) : 0;
+    return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+  }
+  function abstandSS(a, b, c, d) {                          // Strecke a-b zu Strecke c-d, in px (0, wenn sie sich kreuzen)
+    const k = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+    if (k(a, b, c) * k(a, b, d) < 0 && k(c, d, a) * k(c, d, b) < 0) return 0;
+    return Math.min(abstandPS(a, c, d), abstandPS(b, c, d), abstandPS(c, a, b), abstandPS(d, a, b));
+  }
+  function beruehrt(s, a, b, d) {                           // kommt die Strecke a-b (relativ) dem Strich s naeher als d px?
+    const P = q => [q[0] * W, q[1] * H], A = P(a), B = P(b), k = s.pkte;
+    if (k.length === 1) return abstandPS(P(k[0]), A, B) < d;
+    for (let i = 1; i < k.length; i++) if (abstandSS(P(k[i - 1]), P(k[i]), A, B) < d) return true;
+    return false;
+  }
+  function abtasten(s) {                                    // Punkte entlang des Strichs, hoechstens 5 px auseinander
+    const k = s.pkte, aus = [k[0]];
+    for (let i = 1; i < k.length; i++) {
+      const [x0, y0] = k[i - 1], [x1, y1] = k[i], n = Math.max(1, Math.ceil(Math.hypot((x1 - x0) * W, (y1 - y0) * H) / 5));
+      for (let j = 1; j <= n; j++) aus.push([x0 + (x1 - x0) * j / n, y0 + (y1 - y0) * j / n]);
+    }
+    return aus;
+  }
   function auswaehlen() {                    // Lasso fertig gezogen: Striche waehlen; leere Auswahl = kein Lasso
-    const p = lasso.pfad;
-    const auswahl = p.length < 3 ? [] : striche().filter(s =>
-      s.pkte.reduce((n, [x, y]) => n + innen(p, x, y), 0) * 2 >= s.pkte.length);
+    const p = lasso.pfad;                    // mindestens die Haelfte der Laenge im Lasso (abgetastet, siehe oben)
+    const auswahl = p.length < 3 ? [] : striche().filter(s => {
+      const k = abtasten(s);
+      return k.reduce((n, [x, y]) => n + innen(p, x, y), 0) * 2 >= k.length;
+    });
     lasso = auswahl.length ? {...lasso, auswahl} : null;
     malen('stift');
   }
@@ -2629,8 +2658,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   }
   function getroffen([x, y]) {               // in der Auswahl: im Lasso oder auf einem ausgewaehlten Strich
     if (!lasso || !lasso.auswahl) return false;
-    return innen(lasso.pfad, x, y) || lasso.auswahl.some(s =>
-      s.pkte.some(([px, py]) => Math.hypot((px - x) * W, (py - y) * H) < s.breite * W / 2 + 10));
+    return innen(lasso.pfad, x, y) || lasso.auswahl.some(s => beruehrt(s, [x, y], [x, y], s.breite * W / 2 + 10));
   }
   function anfassen(p) {                     // Verschieben beginnt: Kopien statt der ausgewaehlten Striche
     const paare = lasso.auswahl.map(s => [s, {...s}]), kopie = new Map(paare);
@@ -2724,11 +2752,11 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     if (f instanceof Element && f.classList.contains('folie-blatt') && f.classList.contains('aktiv')) malen();
   }, true);
   const radius = () => DICKEN.radierer[dicke.radierer] * W / 1600;
-  function radieren(e) {
-    const [x, y] = pos(e), r = radius();
+  function radieren(e) {                    // der Weg des Radierers seit der letzten Meldung (strich.zuletzt) wischt
+    const p = pos(e), vor = strich.zuletzt || p, r = radius();
+    strich.zuletzt = p;
     const liste = striche(), vorher = liste.length;
-    const rest = setzen(liste.filter(s =>
-      !s.pkte.some(([px, py]) => Math.hypot((px - x) * W, (py - y) * H) < r + s.breite * W / 2)));
+    const rest = setzen(liste.filter(s => !beruehrt(s, vor, p, r + s.breite * W / 2)));
     if (rest.length !== vorher) malen();
   }
   /* Gerade Linie wie in Goodnotes: Bleibt der Stift am Ende eines Strichs liegen (GERADE_MS, dabei hoechstens RUHE_PX
