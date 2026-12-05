@@ -1673,6 +1673,7 @@ body.laser-an .folien-werkzeuge .folien-export { position: relative; z-index: 30
   display: flex; flex-direction: column; gap: .5rem; padding: .7rem .8rem .8rem; background: #fff; color: #1f2937;
   border-radius: 12px; box-shadow: 0 10px 30px rgba(15, 23, 42, .3); font: 1rem/1.3 'Segoe UI', system-ui, sans-serif; }
 .export-dialog[hidden] { display: none; }
+.export-dialog[style*=scale] { transform-origin: 0 0; }   /* hineingezoomt, siehe lage() in folien.js */
 .export-kopf { display: flex; align-items: center; justify-content: space-between; color: #0f3d4a; }
 .export-dialog button { border: 0; cursor: pointer; font: inherit; border-radius: 9px; }
 .export-zu { background: transparent; color: #64748b; padding: .2rem .45rem; }
@@ -1694,7 +1695,8 @@ body.laser-an .folien-werkzeuge .folien-export { position: relative; z-index: 30
 .schrift-zustand[data-zustand=ok] { color: #15803d; }
 .schrift-zustand[data-zustand=aus], .schrift-zustand[data-zustand=falsch] { color: #b45309; }
 .schrift-hilfe { margin: 0; font-size: .9rem; color: #475569; }
-.schrift-code { font: .85rem/1.3 ui-monospace, monospace; padding: .45rem; border: 1px solid #cbd5e1; border-radius: 8px;
+/* 16px: kleiner zoomt Safari (iOS) beim Antippen des Feldes hinein */
+.schrift-code { font: 16px/1.3 ui-monospace, monospace; padding: .45rem; border: 1px solid #cbd5e1; border-radius: 8px;
   resize: none; overflow-wrap: anywhere; }
 .schrift-meldung { margin: 0; color: #b91c1c; font-size: .9rem; }
 .schrift-meldung[hidden] { display: none; }
@@ -3083,8 +3085,23 @@ window.TafelExport = (function () {
   function zeigeDialog(html) {
     dialog.innerHTML = '<div class="export-kopf"><strong>PDF exportieren</strong>' + ZU + '</div>' + html;
     dialog.hidden = false; knopf.setAttribute('aria-expanded', 'true');
-    const k = dialog.querySelector('.export-start, .export-weiter'); if (k) k.focus();
+    lage();
+    const k = dialog.querySelector('.export-start, .export-weiter'); if (k) k.focus({preventScroll: true});
   }
+  // Hineingezoomt (Pinch-Zoom): position: fixed haengt am Layout-Ausschnitt, der Dialog waere mitvergroessert und
+  // halb draussen. Darum wie die schwebenden Werkzeuge (TafelStift, schweben): in normaler Groesse oben rechts im
+  // sichtbaren Ausschnitt, gleich unter den Werkzeugen, und beim Verschieben/Zoomen mit.
+  const vv = window.visualViewport;
+  function lage() {
+    if (dialog.hidden) return;
+    const z = vv && vv.scale > 1.05 ? vv.scale : 1;
+    if (z === 1) { dialog.style.left = dialog.style.top = dialog.style.right = dialog.style.transform = ''; return; }
+    const k = 1 / z, gruppe = knopf.closest('.folien-werkzeuge');
+    const unter = vv.offsetTop + (10 + (gruppe ? gruppe.offsetHeight : 40) + 8) * k;
+    Object.assign(dialog.style, {right: 'auto', transform: `scale(${k})`, top: unter + 'px',
+      left: (vv.offsetLeft + vv.width - (dialog.offsetWidth + 10) * k) + 'px'});
+  }
+  if (vv) { vv.addEventListener('resize', lage); vv.addEventListener('scroll', lage); }
   function wahl() {
     const n = F.anzahl();
     zeigeDialog(`<button type="button" class="export-start" data-umfang="alle">Alle Folien <small>(${n})</small></button>` +
@@ -3749,7 +3766,7 @@ window.TafelSchrift = (function () {
       '<div class="schrift-knoepfe"><button type="button" class="schrift-speichern export-weiter">Speichern</button>' +
       (code ? '<button type="button" class="schrift-entfernen">Entfernen</button>' : '') +
       '<button type="button" class="schrift-zurueck">Zurück</button></div>');
-    const t = dialog.querySelector('.schrift-code'); if (t) t.focus();
+    const t = dialog.querySelector('.schrift-code'); if (t) t.focus({preventScroll: true});
   }
   if (dialog && X) {
     new MutationObserver(() => { if (dialog.querySelector('.schrift-zustand:not([data-zustand])')) zustandZeigen(); })
