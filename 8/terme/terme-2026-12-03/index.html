@@ -1579,7 +1579,8 @@ body.laser-an .folien-werkzeuge .folien-neu { position: relative; z-index: 3001;
 .folien-werkzeuge .stift-dicke[aria-pressed=true] { background: #d3e0e5; box-shadow: inset 0 0 0 2px #0f3d4a; }
 .folien-werkzeuge .stift-dicke:disabled { opacity: .3; cursor: default; background: none; }
 /* Auswahl-Leiste unter einer Lasso-Auswahl (Lage und Massstab setzt folien.js): Farbknopf zeigt die Farbe der Auswahl
-   oder einen Farbkreis (mehrere Farben), klappt "Farbe ändern" auf; dahinter der Muelleimer (rot wie in Goodnotes). */
+   oder einen Farbkreis (mehrere Farben), klappt "Farbe ändern" auf; dahinter Ausschneiden, Duplizieren und der
+   Muelleimer (rot wie in Goodnotes). "Einfügen" erscheint nach einem Tipp mit dem Lasso, wenn etwas ausgeschnitten ist. */
 .auswahl-leiste, .auswahl-farben { position: absolute; z-index: 60; transform-origin: 0 0; background: #fff;
   box-shadow: 0 0 0 1px rgba(15, 61, 74, .12), 0 6px 18px rgba(15, 61, 74, .22); touch-action: manipulation;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -1601,6 +1602,11 @@ body.laser-an .folien-werkzeuge .folien-neu { position: relative; z-index: 3001;
 .auswahl-leiste .auswahl-loeschen { color: #dc2626; }
 .auswahl-leiste .auswahl-loeschen:hover { background: #fde8e8; }
 .auswahl-leiste .auswahl-loeschen svg { width: 1.45rem; height: 1.45rem; }
+.auswahl-einfuegen { position: absolute; z-index: 60; transform-origin: 0 0; padding: .55rem 1rem; border: 0;
+  border-radius: 10px; background: #1b1f24; color: #fff; font: 600 .95rem/1.2 system-ui, sans-serif; cursor: pointer;
+  box-shadow: 0 6px 18px rgba(15, 61, 74, .3); touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.auswahl-einfuegen:hover { background: #0f3d4a; }
+.auswahl-einfuegen[hidden] { display: none; }
 .auswahl-trenner { align-self: stretch; width: 0; margin: .35rem .1rem; border-left: 1px solid #d5dee2; }
 .auswahl-farben { padding: .55rem .7rem .7rem; border-radius: 14px; color: #0f3d4a; }
 .auswahl-titel { font: 600 .95rem/1.2 system-ui, sans-serif; text-align: center; margin-bottom: .55rem; }
@@ -2766,6 +2772,12 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
      umgefaerbt, nur nicht weiss (unsichtbar). Ein Tipp daneben oder Esc schliesst das Feld, die Auswahl bleibt; der
      Tipp tut sonst nichts. Der Muelleimer (auch Entf/Ruecktaste) loescht die ausgewaehlten Striche, ein Schritt
      fuers Rueckgaengigmachen; Auswahl und Leiste sind danach weg. Beim Verschieben ist die Leiste weg, danach wieder da.
+     Duplizieren: Kopie DUPLIKAT_PX nach rechts unten, die Kopie ist dann ausgewaehlt. Ausschneiden (auch Strg/Cmd+X):
+     wie der Muelleimer, die Striche kommen aber in die Ablage (gilt im ganzen Tafelbild, auf jeder Folie; Neuladen
+     leert sie). Einfuegen: mit dem Lasso (Pencil/Maus) auf die Folie tippen, ohne dass etwas ausgewaehlt ist -> dort
+     erscheint "Einfügen"; ein Tipp darauf setzt die Ablage mittig an diese Stelle (im sichtbaren Teil der Folie),
+     ausgewaehlt. Der naechste Tipp daneben oder Esc schliesst es. Strg/Cmd+V fuegt an der alten Stelle ein (und
+     waehlt das Lasso). Jedes Einfuegen und Duplizieren ist ein Schritt fuers Rueckgaengigmachen.
      Weitere Knoepfe: ein <button data-aktion="..."> in LEISTE und die Funktion in AKTIONEN.
      Hineingezoomt behalten Leiste und Feld ihre Groesse auf dem Bildschirm (scale 1/zoom, wie die Werkzeuge). */
   const HAKEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" ' +
@@ -2774,6 +2786,13 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 10.5 4 4 4-4" fill="none" stroke="currentColor" ' +
     'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
     '<span class="auswahl-trenner"></span>' +
+    '<button type="button" class="auswahl-ausschneiden" data-aktion="ausschneiden" title="Ausschneiden (Strg+X)" aria-label="Ausschneiden">' +
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">' +
+    '<circle cx="6" cy="6" r="2.8"/><circle cx="6" cy="18" r="2.8"/><path d="M8.2 7.7 20 17M8.2 16.3 20 7M13.4 12h0"/></g></svg></button>' +
+    '<button type="button" class="auswahl-duplizieren" data-aktion="duplizieren" title="Duplizieren" aria-label="Duplizieren">' +
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M15.5 8.5V5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/><rect x="8.5" y="8.5" width="12" height="12" rx="2"/>' +
+    '<path d="M14.5 11.5v6M11.5 14.5h6"/></g></svg></button>' +
     '<button type="button" class="auswahl-loeschen" data-aktion="loeschen" title="Auswahl löschen" aria-label="Auswahl löschen">' +
     '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">' +
     '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></g></svg></button>';
@@ -2784,13 +2803,20 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
       `<button type="button" data-farbe="${wert}" style="--farbe:${wert}" class="${hell(wert) ? 'hell' : ''}" ` +
       `title="${name}" aria-label="${name}" aria-pressed="false">${HAKEN}</button>`).join('') + '</div>'});
   farbFeld.setAttribute('role', 'group'); farbFeld.setAttribute('aria-label', 'Farbe ändern');
-  bereich.append(leiste, farbFeld);
+  const einfuegenKnopf = Object.assign(document.createElement('button'), {type: 'button', className: 'auswahl-einfuegen',
+    hidden: true, textContent: 'Einfügen'});
+  bereich.append(leiste, farbFeld, einfuegenKnopf);
+  const DUPLIKAT_PX = 24;                    // Versatz der Kopie beim Duplizieren (px der Folie)
+  let ablage = null;                         // ausgeschnitten: {striche, pfad (Lasso), box [x0, y0, x1, y1]} relativ
+  let einfuegenBei = null;                   // Stelle (relativ, mit versatz), an der "Einfügen" steht
+  let einfuegenWeg = null;                   // der pointerdown, der "Einfügen" gerade geschlossen hat
   const farbKnopf = leiste.querySelector('.auswahl-farbe');
   function hell(hex) {                       // heller Hintergrund: Haken und Pfeil dunkel
     const n = parseInt(hex.slice(1), 16);
     return .299 * (n >> 16) + .587 * ((n >> 8) & 255) + .114 * (n & 255) > 170;
   }
-  const AKTIONEN = {farbe: () => (farbFeld.hidden ? feldAuf() : feldZu()), loeschen: auswahlLoeschen};
+  const AKTIONEN = {farbe: () => (farbFeld.hidden ? feldAuf() : feldZu()), ausschneiden, duplizieren, loeschen: auswahlLoeschen};
+  einfuegenKnopf.addEventListener('click', () => { if (einfuegenBei) einfuegen(einfuegenBei); });
   leiste.addEventListener('click', e => {
     const b = e.target.closest('[data-aktion]');
     if (b && AKTIONEN[b.dataset.aktion]) AKTIONEN[b.dataset.aktion]();
@@ -2802,6 +2828,10 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   function feldAuf() { farbFeld.hidden = false; farbKnopf.setAttribute('aria-expanded', 'true'); leisteSetzen(); }
   function feldZu() { farbFeld.hidden = true; farbKnopf.setAttribute('aria-expanded', 'false'); }
   // Ein Tipp neben Leiste und Feld schliesst das Feld; auf der Folie tut er sonst nichts (kein neues Lasso, kein Abwaehlen)
+  // "Einfügen" schliesst jeder pointerdown daneben; der Tipp tut sonst, was er immer tut (nur kein neues "Einfügen")
+  document.addEventListener('pointerdown', e => {
+    if (einfuegenBei && e.target !== einfuegenKnopf) { einfuegenZu(); einfuegenWeg = e; }
+  }, true);
   document.addEventListener('pointerdown', e => {
     if (farbFeld.hidden || farbFeld.contains(e.target) || leiste.contains(e.target)) return;
     feldZu();
@@ -2826,12 +2856,62 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     lasso = null; feldZu();
     malen(); geaendert();
   }
+  const verschoben = (liste, dx, dy) => liste.map(s => ({...s, pkte: s.pkte.map(([x, y]) => [x + dx, y + dy])}));
+  const pfadVerschoben = (pfad, dx, dy) => pfad.map(([x, y]) => [x + dx, y + dy]);
+  function ausschneiden() {
+    if (!lasso || !lasso.auswahl) return;
+    const box = [Infinity, Infinity, -Infinity, -Infinity];
+    lasso.auswahl.forEach(s => s.pkte.forEach(([x, y]) => {
+      box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y);
+    }));
+    ablage = {striche: lasso.auswahl.slice(), pfad: lasso.pfad.slice(), box};
+    auswahlLoeschen();
+  }
+  function hinzu(neu, pfad) {                // neue Striche obenauf, ausgewaehlt; ein Schritt fuers Rueckgaengigmachen
+    const vorher = striche();
+    merken(vorher);
+    setzen(vorher.concat(neu));
+    lasso = {pfad, auswahl: neu, laenge: 0};
+    feldZu(); einfuegenZu();
+    if (werkzeug !== 'lasso') { werkzeug = 'lasso'; markieren(); }
+    malen(); geaendert();
+  }
+  function duplizieren() {
+    if (!lasso || !lasso.auswahl) return;
+    const dx = DUPLIKAT_PX / W, dy = DUPLIKAT_PX / H;
+    hinzu(verschoben(lasso.auswahl, dx, dy), pfadVerschoben(lasso.pfad, dx, dy));
+  }
+  function einfuegen(ziel) {                 // ziel: Mitte der Ablage dorthin (relativ, mit versatz); ohne: alte Stelle
+    if (!ablage) return;
+    const [x0, y0, x1, y1] = ablage.box, v = versatz();
+    let dx = ziel ? ziel[0] - (x0 + x1) / 2 : 0, dy = ziel ? ziel[1] - (y0 + y1) / 2 : 0;
+    if (ziel) {                              // im sichtbaren Teil der Folie halten (wenn es hineinpasst)
+      if (x1 - x0 <= 1) dx = Math.max(-x0, Math.min(1 - x1, dx));
+      if (y1 - y0 <= 1) dy = Math.max(v - y0, Math.min(v + 1 - y1, dy));
+    }
+    hinzu(verschoben(ablage.striche, dx, dy), pfadVerschoben(ablage.pfad, dx, dy));
+  }
+  function einfuegenZeigen(p) { einfuegenBei = p; einfuegenSetzen(); }
+  function einfuegenZu() { einfuegenBei = null; einfuegenKnopf.hidden = true; }
+  function einfuegenSetzen() {               // "Einfügen" mittig ueber der Stelle (kein Platz: darunter)
+    if (!einfuegenBei || !an || werkzeug !== 'lasso' || !ablage) { if (einfuegenBei || !einfuegenKnopf.hidden) einfuegenZu(); return; }
+    einfuegenKnopf.hidden = false;
+    const k = 1 / zoom(), a = sichtbar(), rand = 8 * k, v = versatz();
+    const x = einfuegenBei[0] * W, y = (einfuegenBei[1] - v) * H;
+    einfuegenKnopf.style.transform = `scale(${k})`;
+    const bw = einfuegenKnopf.offsetWidth * k, bh = einfuegenKnopf.offsetHeight * k;
+    let top = y - 14 * k - bh;
+    if (top < a.y0 + rand) top = y + 14 * k;
+    einfuegenKnopf.style.left = Math.max(a.x0 + rand, Math.min(a.x1 - rand - bw, x - bw / 2)) + 'px';
+    einfuegenKnopf.style.top = top + 'px';
+  }
   function sichtbar() {                      // sichtbarer Teil der Folienflaeche in ihren px (hineingezoomt kleiner)
     const r = bereich.getBoundingClientRect(), a = ausschnitt();
     return {x0: Math.max(0, a.l - r.left), y0: Math.max(0, a.t - r.top),
       x1: Math.min(W, a.l + a.w - r.left), y1: Math.min(H, a.t + a.h - r.top)};
   }
   function leisteSetzen() {                  // nach jedem Malen der Stiftflaeche, Zoomen und Verschieben
+    einfuegenSetzen();
     if (!an || !lasso || !lasso.auswahl || (strich && strich.verschieben)) {
       if (!leiste.hidden) { leiste.hidden = true; feldZu(); }
       return;
@@ -3241,8 +3321,9 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     if (werkzeug === 'lasso') {
       const p = pos(e);
       if (getroffen(p)) { anfassen(p); return; }           // in der Auswahl: verschieben
-      lasso = {pfad: [p], auswahl: null, laenge: 0};      // sonst: alte Auswahl weg, neues Lasso
-      strich = {lasso: true};
+      // sonst: alte Auswahl weg, neues Lasso; ein Tipp ohne Auswahl (und ohne gerade geschlossenes "Einfügen") zeigt "Einfügen"
+      strich = {lasso: true, einfuegen: !(lasso && lasso.auswahl) && einfuegenWeg !== e};
+      lasso = {pfad: [p], auswahl: null, laenge: 0};
       flaeche.classList.remove('verschiebbar');
       malen('stift'); return;
     }
@@ -3299,7 +3380,11 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
       return;
     }
     if (e.pointerType === 'pen') stiftUnten = false;
-    if (strich && strich.lasso) auswaehlen();   // setzt man vor dem Startpunkt ab, schliesst sich das Lasso von selbst
+    if (strich && strich.lasso) {            // setzt man vor dem Startpunkt ab, schliesst sich das Lasso von selbst
+      const p = lasso.pfad, getippt = p.every(([x, y]) => Math.hypot((x - p[0][0]) * W, (y - p[0][1]) * H) < 8);
+      auswaehlen();
+      if (getippt && strich.einfuegen && ablage) einfuegenZeigen(p[0]);
+    }
     else if (strich && strich.verschieben) { if (strich.dx || strich.dy) merken(strich.vorher); }
     else if (strich && strich.radierer) { if (strich.vorher.length !== striche().length) merken(strich.vorher); }
     else if (strich && linie && linie.s === strich) {   // am Lineal: steht schon (kein Begradigen, kein Endstueck)
@@ -3358,16 +3443,18 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     if (an && (e.ctrlKey || e.metaKey) && !e.altKey && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) {
       const k = e.key.toLowerCase();       // Strg/Cmd+Z, Strg/Cmd+Umschalt+Z, Strg+Y
       if (k === 'z' || k === 'y') { e.preventDefault(); (k === 'y' || e.shiftKey ? wiederholen : rueckgaengig)(); return; }
+      if (k === 'x' && lasso && lasso.auswahl) { e.preventDefault(); ausschneiden(); return; }
+      if (k === 'v' && ablage) { e.preventDefault(); einfuegen(); return; }
     }
     if (e.ctrlKey || e.altKey || e.metaKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     if (e.key === 's' || e.key === 'S') schalten(!an);
     else if ((e.key === 'm' || e.key === 'M') && an) waehlen('marker');
     else if ((e.key === 'Delete' || e.key === 'Backspace') && an && lasso && lasso.auswahl) { e.preventDefault(); auswahlLoeschen(); }
     else if (e.key === 'Escape' && an) {     // erst das Farbfeld zu, dann die Auswahl weg, dann der Stift aus
-      if (!farbFeld.hidden) feldZu(); else if (lasso) abwaehlen(); else schalten(false);
+      if (!farbFeld.hidden) feldZu(); else if (einfuegenBei) einfuegenZu(); else if (lasso) abwaehlen(); else schalten(false);
     }
   });
-  document.addEventListener('tafel-folie', () => { strich = null; lasso = null; linie = null; geste = null; malen(); verlaufKnoepfe(); markieren(); });
+  document.addEventListener('tafel-folie', () => { strich = null; lasso = null; linie = null; geste = null; einfuegenZu(); malen(); verlaufKnoepfe(); markieren(); });
   new ResizeObserver(groesse).observe(bereich);
   markieren();
   verlaufKnoepfe();
