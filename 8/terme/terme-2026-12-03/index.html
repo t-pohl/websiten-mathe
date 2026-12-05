@@ -1904,6 +1904,9 @@ async (block, konfig) => {
   function zeige(n) {
     aktuell = Math.max(0, Math.min(folien.length - 1, n));
     folien.forEach((f, i) => f.classList.toggle('aktiv', i === aktuell));
+    // Video und Ton auf anderen Folien anhalten (an der Stelle, kein Zuruecksetzen), egal wie gewechselt wurde:
+    // Wischen, Reiter, Tasten, Plus. Beim Zurueckkehren laeuft nichts von selbst weiter.
+    folien.forEach((f, i) => { if (i !== aktuell) f.querySelectorAll('video, audio').forEach(v => { if (!v.paused) v.pause(); }); });
     reiter.forEach((r, i) => {
       r.setAttribute('aria-selected', String(i === aktuell));
       r.tabIndex = i === aktuell ? 0 : -1;
