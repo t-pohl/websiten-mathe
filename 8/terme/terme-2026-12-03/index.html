@@ -2395,7 +2395,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     if (!v[von].length) return false;
     v[nach].push(striche());
     setzen(v[von].pop());
-    strich = null; lasso = null; malen(); verlaufKnoepfe();   // Auswahl gehoert zum alten Zustand: weg
+    strich = null; lasso = null; gerade = null; ruhig(); malen(); verlaufKnoepfe();   // Auswahl gehoert zum alten Zustand: weg
     geaendert();
     return true;
   }
@@ -2693,7 +2693,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
         if (rf) { const pr = rf.call(el); if (pr && pr.catch) pr.catch(() => {}); }
       }
     }
-    an = neu; strich = null; zeiger = null; lasso = null;
+    an = neu; strich = null; zeiger = null; lasso = null; gerade = null; ruhig();
     flaeche.classList.remove('verschiebbar');
     flaeche.classList.toggle('aktiv', an);
     palette.hidden = !an;
@@ -2708,6 +2708,8 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   window.TafelStift = {schalten, an: () => an, malen: () => malen(), striche: () => striche().length, rueckgaengig, wiederholen,
     werkzeug: () => werkzeug, auswahl: () => (lasso && lasso.auswahl ? lasso.auswahl.length : 0),
     breite: () => striche().length ? striche()[striche().length - 1].breite * 1600 : null,
+    // fuer Tests: Punkte des letzten Strichs in px der Folie
+    punkte: () => striche().length ? striche()[striche().length - 1].pkte.map(([x, y]) => [x * W, y * H]) : null,
     // fuer TafelSpeicher: alle Folien mit Schrift [[Folien-Element, Striche]] bzw. gemerkte Schrift vor die Folie legen
     alle: () => [...seiten].filter(([, l]) => l.length), markerFarbe,
     laden(f, liste) { seiten.set(f, liste.concat(seiten.get(f) || [])); if (f === folie()) malen(); }};
@@ -2728,6 +2730,53 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     const rest = setzen(liste.filter(s =>
       !s.pkte.some(([px, py]) => Math.hypot((px - x) * W, (py - y) * H) < r + s.breite * W / 2)));
     if (rest.length !== vorher) malen();
+  }
+  /* Gerade Linie wie in Goodnotes: Bleibt der Stift am Ende eines Strichs liegen (GERADE_MS, dabei hoechstens RUHE_PX
+     bewegt), wird der Strich zur geraden Linie vom Anfang bis zur Stiftspitze. Nur wenn er ungefaehr gerade war
+     (Abstand zur Verbindungslinie hoechstens 12 % ihrer Laenge, Weg hoechstens 1,25-mal so lang) und nicht zu kurz:
+     Handschrift mit Pausen bleibt, wie sie ist. Danach zieht der Stift das Ende der Linie mit, bis er abgesetzt wird;
+     fast waagrecht oder senkrecht (RASTER_GRAD) rastet sie ein. Stift und Textmarker; Pencil und Maus.
+     Der Zustand (ruhe) liegt nicht am Strich: TafelSpeicher und Lasso kopieren Striche mit allen Feldern. */
+  const GERADE_MS = 600, RUHE_PX = 6, RASTER_GRAD = 4;
+  let ruhe = null;                                         // {pkt: wo der Stift zur Ruhe kam, timer}
+  let gerade = null;                                       // der Strich, der gerade zur Linie wurde (bis zum Absetzen)
+  function ruhen(s) {                                      // nach jeder Bewegung des Strichs s
+    const p = s.pkte[s.pkte.length - 1];
+    if (ruhe && Math.hypot((p[0] - ruhe.pkt[0]) * W, (p[1] - ruhe.pkt[1]) * H) <= RUHE_PX) return;   // zittert nur
+    ruhig();
+    ruhe = {pkt: p, timer: setTimeout(() => { if (strich === s) begradigen(s); }, GERADE_MS)};
+  }
+  function ruhig() { if (ruhe) clearTimeout(ruhe.timer); ruhe = null; }
+  function einrasten(a, [x, y]) {                          // Endpunkt; fast waagrecht/senkrecht genau
+    const dx = (x - a[0]) * W, dy = (y - a[1]) * H, w = Math.abs(Math.atan2(dy, dx)) * 180 / Math.PI;
+    if (Math.min(w, 180 - w) <= RASTER_GRAD) return [x, a[1]];
+    if (Math.abs(w - 90) <= RASTER_GRAD) return [a[0], y];
+    return [x, y];
+  }
+  function begradigen(s) {
+    const p = s.pkte, a = p[0], e = p[p.length - 1];
+    const lx = (e[0] - a[0]) * W, ly = (e[1] - a[1]) * H, l = Math.hypot(lx, ly);
+    if (l < 30 * W / 1600) return;                         // Punkt oder kurzes Haekchen
+    let weg = 0, abstand = 0, q = a;                       // Weg in Schritten ab 4 px: Zittern zaehlt nicht
+    for (let i = 1; i < p.length; i++) {
+      const d = Math.hypot((p[i][0] - q[0]) * W, (p[i][1] - q[1]) * H);
+      if (d >= 4 || i === p.length - 1) { weg += d; q = p[i]; }
+      abstand = Math.max(abstand, Math.abs(lx * (p[i][1] - a[1]) * H - ly * (p[i][0] - a[0]) * W) / l);
+    }
+    if (abstand > .12 * l || weg > 1.25 * l) return;
+    gerade = s;
+    linieZiehen(s, e);
+  }
+  function linieZiehen(s, ende) {                          // gerade Linie neu zeichnen, Ende bei ende
+    const alt = s.pkte;
+    s.pkte = [alt[0], einrasten(alt[0], ende)];
+    if (!s.marker) { malen('stift'); return; }
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    alt.concat(s.pkte).forEach(([x, y]) => {
+      x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+    });
+    const v = versatz(), r = s.breite * W / 2 + 2;
+    markerNeu(x0 * W - r, (y0 - v) * H - r, x1 * W + r, (y1 - v) * H + r);
   }
   // Wie in Goodnotes: Nur Apple Pencil (pointerType "pen") und Maus schreiben, markieren und radieren. Finger schreiben
   // nie, sie navigieren: ein oder zwei Finger verschieben, zwei Finger zoomen (touch-action: pan-x pan-y pinch-zoom).
@@ -2775,9 +2824,11 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
       lassoWeiter(ab); return;
     }
     if (strich.radierer) { (liste.length ? liste : [e]).forEach(radieren); malen(); return; }
+    if (gerade === strich) { linieZiehen(strich, pos(e)); return; }   // gerade Linie: Stift zieht das Ende
     const ab = strich.pkte.length - 1;
     (liste.length ? liste : [e]).forEach(c => strich.pkte.push(pos(c)));
     weiter(strich, ab);
+    ruhen(strich);
   });
   const absetzen = e => {
     if (!schreibt(e)) {                    // Finger-Tipp (kaum bewegt, nicht vom Browser uebernommen) ausserhalb: abwaehlen
@@ -2790,9 +2841,9 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     if (strich && strich.lasso) auswaehlen();   // setzt man vor dem Startpunkt ab, schliesst sich das Lasso von selbst
     else if (strich && strich.verschieben) { if (strich.dx || strich.dy) merken(strich.vorher); }
     else if (strich && strich.radierer) { if (strich.vorher.length !== striche().length) merken(strich.vorher); }
-    else if (strich) weiter(strich, strich.pkte.length - 1, true);   // Endstueck bis zum Endpunkt
+    else if (strich && gerade !== strich) weiter(strich, strich.pkte.length - 1, true);   // Endstueck bis zum Endpunkt
     if (strich && !strich.lasso) geaendert();
-    strich = null;
+    strich = null; gerade = null; ruhig();
     if (e.pointerType !== 'mouse' && zeiger) { zeiger = null; malen('stift'); } };
   flaeche.addEventListener('pointerup', absetzen);
   flaeche.addEventListener('pointerleave', e => { if (schreibt(e) && !strich) { zeiger = null; malen('stift'); } });
