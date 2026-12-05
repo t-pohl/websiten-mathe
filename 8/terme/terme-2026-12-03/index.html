@@ -1579,7 +1579,7 @@ body.laser-an .folien-werkzeuge .folien-neu { position: relative; z-index: 3001;
 .folien-werkzeuge .stift-dicke[aria-pressed=true] { background: #d3e0e5; box-shadow: inset 0 0 0 2px #0f3d4a; }
 .folien-werkzeuge .stift-dicke:disabled { opacity: .3; cursor: default; background: none; }
 /* Auswahl-Leiste unter einer Lasso-Auswahl (Lage und Massstab setzt folien.js): Farbknopf zeigt die Farbe der Auswahl
-   oder einen Farbkreis (mehrere Farben), klappt "Farbe ändern" auf. Platz fuer weitere Knoepfe (Muelleimer). */
+   oder einen Farbkreis (mehrere Farben), klappt "Farbe ändern" auf; dahinter der Muelleimer (rot wie in Goodnotes). */
 .auswahl-leiste, .auswahl-farben { position: absolute; z-index: 60; transform-origin: 0 0; background: #fff;
   box-shadow: 0 0 0 1px rgba(15, 61, 74, .12), 0 6px 18px rgba(15, 61, 74, .22); touch-action: manipulation;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -1598,6 +1598,10 @@ body.laser-an .folien-werkzeuge .folien-neu { position: relative; z-index: 3001;
 .auswahl-leiste .auswahl-farbe.bunt svg { color: #1b1f24; }
 .auswahl-leiste .auswahl-farbe[aria-expanded=true] { box-shadow: inset 0 0 0 1px rgba(0,0,0,.25), 0 0 0 2px #fff, 0 0 0 4px #0f3d4a; }
 .auswahl-leiste svg { width: 1.3rem; height: 1.3rem; }
+.auswahl-leiste .auswahl-loeschen { color: #dc2626; }
+.auswahl-leiste .auswahl-loeschen:hover { background: #fde8e8; }
+.auswahl-leiste .auswahl-loeschen svg { width: 1.45rem; height: 1.45rem; }
+.auswahl-trenner { align-self: stretch; width: 0; margin: .35rem .1rem; border-left: 1px solid #d5dee2; }
 .auswahl-farben { padding: .55rem .7rem .7rem; border-radius: 14px; color: #0f3d4a; }
 .auswahl-titel { font: 600 .95rem/1.2 system-ui, sans-serif; text-align: center; margin-bottom: .55rem; }
 .auswahl-raster { display: flex; gap: .55rem; }
@@ -2760,14 +2764,19 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
      gleich gefaerbt, sonst einen Farbkreis; er klappt "Farbe ändern" mit den Stiftfarben auf. Jeder Tipp auf eine Farbe
      faerbt die ganze Auswahl um (ein Schritt fuers Rueckgaengigmachen), das Feld bleibt offen. Textmarker werden mit
      umgefaerbt, nur nicht weiss (unsichtbar). Ein Tipp daneben oder Esc schliesst das Feld, die Auswahl bleibt; der
-     Tipp tut sonst nichts. Beim Verschieben ist die Leiste weg, danach wieder da.
-     Weitere Knoepfe (Muelleimer): ein <button data-aktion="..."> in LEISTE und die Funktion in AKTIONEN.
+     Tipp tut sonst nichts. Der Muelleimer (auch Entf/Ruecktaste) loescht die ausgewaehlten Striche, ein Schritt
+     fuers Rueckgaengigmachen; Auswahl und Leiste sind danach weg. Beim Verschieben ist die Leiste weg, danach wieder da.
+     Weitere Knoepfe: ein <button data-aktion="..."> in LEISTE und die Funktion in AKTIONEN.
      Hineingezoomt behalten Leiste und Feld ihre Groesse auf dem Bildschirm (scale 1/zoom, wie die Werkzeuge). */
   const HAKEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" ' +
     'stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const LEISTE = '<button type="button" class="auswahl-farbe" data-aktion="farbe" aria-haspopup="true" aria-expanded="false">' +
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 10.5 4 4 4-4" fill="none" stroke="currentColor" ' +
-    'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
+    'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
+    '<span class="auswahl-trenner"></span>' +
+    '<button type="button" class="auswahl-loeschen" data-aktion="loeschen" title="Auswahl löschen" aria-label="Auswahl löschen">' +
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">' +
+    '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></g></svg></button>';
   const leiste = Object.assign(document.createElement('div'), {className: 'auswahl-leiste', hidden: true, innerHTML: LEISTE});
   leiste.setAttribute('role', 'toolbar'); leiste.setAttribute('aria-label', 'Auswahl');
   const farbFeld = Object.assign(document.createElement('div'), {className: 'auswahl-farben', hidden: true,
@@ -2781,7 +2790,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     const n = parseInt(hex.slice(1), 16);
     return .299 * (n >> 16) + .587 * ((n >> 8) & 255) + .114 * (n & 255) > 170;
   }
-  const AKTIONEN = {farbe: () => (farbFeld.hidden ? feldAuf() : feldZu())};
+  const AKTIONEN = {farbe: () => (farbFeld.hidden ? feldAuf() : feldZu()), loeschen: auswahlLoeschen};
   leiste.addEventListener('click', e => {
     const b = e.target.closest('[data-aktion]');
     if (b && AKTIONEN[b.dataset.aktion]) AKTIONEN[b.dataset.aktion]();
@@ -2807,6 +2816,14 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     merken(vorher);
     setzen(vorher.map(s => neu.get(s) || s));
     lasso.auswahl = lasso.auswahl.map(s => neu.get(s) || s);
+    malen(); geaendert();
+  }
+  function auswahlLoeschen() {               // die ausgewaehlten Striche weg (Rueckgaengig holt sie zurueck)
+    if (!lasso || !lasso.auswahl) return;
+    const weg = new Set(lasso.auswahl), vorher = striche();
+    merken(vorher);
+    setzen(vorher.filter(s => !weg.has(s)));
+    lasso = null; feldZu();
     malen(); geaendert();
   }
   function sichtbar() {                      // sichtbarer Teil der Folienflaeche in ihren px (hineingezoomt kleiner)
@@ -3345,6 +3362,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     if (e.ctrlKey || e.altKey || e.metaKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     if (e.key === 's' || e.key === 'S') schalten(!an);
     else if ((e.key === 'm' || e.key === 'M') && an) waehlen('marker');
+    else if ((e.key === 'Delete' || e.key === 'Backspace') && an && lasso && lasso.auswahl) { e.preventDefault(); auswahlLoeschen(); }
     else if (e.key === 'Escape' && an) {     // erst das Farbfeld zu, dann die Auswahl weg, dann der Stift aus
       if (!farbFeld.hidden) feldZu(); else if (lasso) abwaehlen(); else schalten(false);
     }
