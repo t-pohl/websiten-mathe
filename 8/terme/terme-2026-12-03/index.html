@@ -2734,17 +2734,25 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   /* Gerade Linie wie in Goodnotes: Bleibt der Stift am Ende eines Strichs liegen (GERADE_MS, dabei hoechstens RUHE_PX
      bewegt), wird der Strich zur geraden Linie vom Anfang bis zur Stiftspitze. Nur wenn er ungefaehr gerade war
      (Abstand zur Verbindungslinie hoechstens 12 % ihrer Laenge, Weg hoechstens 1,25-mal so lang) und nicht zu kurz:
-     Handschrift mit Pausen bleibt, wie sie ist. Danach zieht der Stift das Ende der Linie mit, bis er abgesetzt wird;
-     fast waagrecht oder senkrecht (RASTER_GRAD) rastet sie ein. Stift und Textmarker; Pencil und Maus.
+     Handschrift mit Pausen bleibt, wie sie ist; nie wird eine Kurve daraus (Goodnotes macht Boegen). Danach zieht der
+     Stift das Ende der Linie mit, bis er abgesetzt wird; bis RASTER_GRAD an waagrecht oder senkrecht rastet sie ein.
+     Stift und Textmarker; Pencil und Maus.
+     Bisher schiefgegangen: 600 ms Ruhe. Auf dem iPad endet ein ruhender Pencil nach etwa 0,5 s oft mit pointercancel
+     (iOS-Langdruck), dann wurde nie etwas gerade. Darum kuerzer, und ein pointercancel nach RUHE_MIN_MS Ruhe zaehlt
+     wie abgewartet. Mit ?stift-diagnose in der Adresse zeigt ein Kaestchen unten links, wie der letzte Strich endete.
      Der Zustand (ruhe) liegt nicht am Strich: TafelSpeicher und Lasso kopieren Striche mit allen Feldern. */
-  const GERADE_MS = 600, RUHE_PX = 6, RASTER_GRAD = 4;
-  let ruhe = null;                                         // {pkt: wo der Stift zur Ruhe kam, timer}
+  const GERADE_MS = 450, RUHE_MIN_MS = 200, RUHE_PX = 6, RASTER_GRAD = 8;
+  let ruhe = null;                                         // {pkt: wo der Stift zur Ruhe kam, seit, timer}
   let gerade = null;                                       // der Strich, der gerade zur Linie wurde (bis zum Absetzen)
+  let pruefung = '';                                       // Ergebnis von begradigen (fuer die Diagnose)
+  const diagnose = /[?&]stift-diagnose\b/.test(location.search) && document.body.appendChild(Object.assign(
+    document.createElement('div'), {style: 'position:fixed;left:8px;bottom:8px;z-index:9999;pointer-events:none;' +
+      'background:rgba(0,0,0,.78);color:#fff;font:12px/1.4 ui-monospace,monospace;padding:6px 8px;border-radius:6px;white-space:pre'}));
   function ruhen(s) {                                      // nach jeder Bewegung des Strichs s
     const p = s.pkte[s.pkte.length - 1];
     if (ruhe && Math.hypot((p[0] - ruhe.pkt[0]) * W, (p[1] - ruhe.pkt[1]) * H) <= RUHE_PX) return;   // zittert nur
     ruhig();
-    ruhe = {pkt: p, timer: setTimeout(() => { if (strich === s) begradigen(s); }, GERADE_MS)};
+    ruhe = {pkt: p, seit: performance.now(), timer: setTimeout(() => { if (strich === s) begradigen(s); }, GERADE_MS)};
   }
   function ruhig() { if (ruhe) clearTimeout(ruhe.timer); ruhe = null; }
   function einrasten(a, [x, y]) {                          // Endpunkt; fast waagrecht/senkrecht genau
@@ -2756,14 +2764,16 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   function begradigen(s) {
     const p = s.pkte, a = p[0], e = p[p.length - 1];
     const lx = (e[0] - a[0]) * W, ly = (e[1] - a[1]) * H, l = Math.hypot(lx, ly);
-    if (l < 30 * W / 1600) return;                         // Punkt oder kurzes Haekchen
+    if (l < 30 * W / 1600) { pruefung = `zu kurz (${l.toFixed(0)} px)`; return; }   // Punkt oder kurzes Haekchen
     let weg = 0, abstand = 0, q = a;                       // Weg in Schritten ab 4 px: Zittern zaehlt nicht
     for (let i = 1; i < p.length; i++) {
       const d = Math.hypot((p[i][0] - q[0]) * W, (p[i][1] - q[1]) * H);
       if (d >= 4 || i === p.length - 1) { weg += d; q = p[i]; }
       abstand = Math.max(abstand, Math.abs(lx * (p[i][1] - a[1]) * H - ly * (p[i][0] - a[0]) * W) / l);
     }
-    if (abstand > .12 * l || weg > 1.25 * l) return;
+    pruefung = `Abstand ${(100 * abstand / l).toFixed(1)} % (max 12), Weg ${(weg / l).toFixed(2)} (max 1.25)`;
+    if (abstand > .12 * l || weg > 1.25 * l) { pruefung = 'krumm: ' + pruefung; return; }
+    pruefung = 'GERADE: ' + pruefung;
     gerade = s;
     linieZiehen(s, e);
   }
@@ -2804,6 +2814,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
       strich = {radierer: true, vorher: striche().slice()};
       zeiger = pos(e); radieren(e); malen(); return;
     }
+    pruefung = '';
     strich = werkzeug === 'marker' ? {farbe, marker: true, breite: DICKEN.marker[dicke.marker] / 1600, pkte: [pos(e)]}
       : {farbe, breite: DICKEN.stift[dicke.stift] / 1600, pkte: [pos(e)]};
     merken(striche().slice());
@@ -2841,7 +2852,14 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     if (strich && strich.lasso) auswaehlen();   // setzt man vor dem Startpunkt ab, schliesst sich das Lasso von selbst
     else if (strich && strich.verschieben) { if (strich.dx || strich.dy) merken(strich.vorher); }
     else if (strich && strich.radierer) { if (strich.vorher.length !== striche().length) merken(strich.vorher); }
-    else if (strich && gerade !== strich) weiter(strich, strich.pkte.length - 1, true);   // Endstueck bis zum Endpunkt
+    else if (strich) {
+      const still = ruhe ? performance.now() - ruhe.seit : 0;
+      // iOS bricht einen ruhenden Pencil ab (siehe oben): so gut wie abgewartet
+      if (e.type === 'pointercancel' && gerade !== strich && still >= RUHE_MIN_MS) begradigen(strich);
+      if (gerade !== strich) weiter(strich, strich.pkte.length - 1, true);   // Endstueck bis zum Endpunkt
+      if (diagnose) diagnose.textContent = `${e.type} (${e.pointerType}) nach ${still.toFixed(0)} ms Ruhe, ` +
+        `${strich.pkte.length} Punkte\n${pruefung || 'nicht geprueft (Ruhe zu kurz)'}`;
+    }
     if (strich && !strich.lasso) geaendert();
     strich = null; gerade = null; ruhig();
     if (e.pointerType !== 'mouse' && zeiger) { zeiger = null; malen('stift'); } };
@@ -2849,6 +2867,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   flaeche.addEventListener('pointerleave', e => { if (schreibt(e) && !strich) { zeiger = null; malen('stift'); } });
   flaeche.addEventListener('pointercancel', absetzen);
   flaeche.addEventListener('contextmenu', e => { if (an) e.preventDefault(); });
+  ['selectstart', 'dragstart'].forEach(t => flaeche.addEventListener(t, e => { if (an) e.preventDefault(); }));
   // Der Pencil loest nie eine Geste aus (Safari meldet ihn als Touch mit touchType "stylus"); Finger schon.
   const mitStift = e => stiftUnten || [...e.changedTouches].some(t => t.touchType === 'stylus');
   flaeche.addEventListener('touchstart', e => { if (an && e.cancelable && mitStift(e)) e.preventDefault(); }, {passive: false});
