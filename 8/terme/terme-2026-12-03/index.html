@@ -2736,8 +2736,14 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
      (Abstand zur Verbindungslinie hoechstens 12 % ihrer Laenge, nie weiter als RUECK_MAX zurueck, also nicht hin und
      her) und nicht zu kurz:
      Handschrift mit Pausen bleibt, wie sie ist; nie wird eine Kurve daraus (Goodnotes macht Boegen). Danach zieht der
-     Stift das Ende der Linie mit, bis er abgesetzt wird; bis RASTER_GRAD an waagrecht oder senkrecht rastet sie ein.
-     Stift und Textmarker; Pencil und Maus.
+     Stift das Ende der Linie mit, bis er abgesetzt wird. Stift und Textmarker; Pencil und Maus.
+     Einrasten (einrasten): Liegt ein Ende hoechstens ECKE_PX neben dem Ende einer anderen geraden Linie (Strich mit zwei
+     Punkten, gleiche Art), geht es genau dorthin – Ecken von Figuren schliessen sich (der Anfang beim Begradigen, das
+     Ende immer). Sonst waagrecht/senkrecht, wenn das Ende hoechstens RASTER_PX daneben liegt und hoechstens RASTER_GRAD:
+     die Hand weicht in px ab, nicht in Grad – kurze Linien rasten bis 8 Grad ein, eine 300 px lange nur noch bis gut 2,
+     leicht schraege Seiten eines Dreiecks bleiben schraeg. Beim Weiterziehen nur noch RASTER_PX_ZIEHEN; bis der Stift
+     sich nach dem Begradigen mehr als RUHE_PX bewegt, bleibt das Ende, wie es eingerastet ist (kein Flackern).
+     Bisher schiefgegangen: 8 Grad fuer jede Laenge – eine 5-8 Grad schraege Dreiecksseite war nicht zu zeichnen.
      Bisher schiefgegangen: 600 ms Ruhe. Auf dem iPad endet ein ruhender Pencil nach etwa 0,5 s oft mit pointercancel
      (iOS-Langdruck), dann wurde nie etwas gerade. Darum kuerzer, und ein pointercancel nach RUHE_MIN_MS Ruhe zaehlt
      wie abgewartet. Mit ?stift-diagnose in der Adresse zeigt ein Kaestchen unten links, wie der letzte Strich endete.
@@ -2745,10 +2751,12 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
      meldet Hunderte leicht verrauschte Punkte (1-2 px), das Rauschen summiert sich: sichtbar gerade Striche kamen auf
      1,3-1,75 (Diagnose vom iPad). Der groesste Rueckweg entlang der Linie summiert nichts, Rauschen bleibt bei ~10 px.
      Der Zustand (ruhe) liegt nicht am Strich: TafelSpeicher und Lasso kopieren Striche mit allen Feldern. */
-  const GERADE_MS = 450, RUHE_MIN_MS = 200, RUHE_PX = 6, RASTER_GRAD = 8;
+  const GERADE_MS = 450, RUHE_MIN_MS = 200, RUHE_PX = 6, RASTER_GRAD = 8, RASTER_PX = 12, RASTER_PX_ZIEHEN = 6, ECKE_PX = 15;
   const RUECK_MAX = l => Math.max(20, .15 * l);              // erlaubter Rueckweg in px bei Linienlaenge l
   let ruhe = null;                                         // {pkt: wo der Stift zur Ruhe kam, seit, timer}
   let gerade = null;                                       // der Strich, der gerade zur Linie wurde (bis zum Absetzen)
+  let geradeAb = null;                                     // wo der Stift beim Begradigen war (null: zieht schon)
+  let rast = '';                                           // wie das Ende zuletzt einrastete (fuer die Diagnose)
   let pruefung = '';                                       // Ergebnis von begradigen (fuer die Diagnose)
   const diagnose = /[?&]stift-diagnose\b/.test(location.search) && document.body.appendChild(Object.assign(
     document.createElement('div'), {style: 'position:fixed;left:8px;bottom:8px;z-index:9999;pointer-events:none;' +
@@ -2760,11 +2768,25 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     ruhe = {pkt: p, seit: performance.now(), timer: setTimeout(() => { if (strich === s) begradigen(s); }, GERADE_MS)};
   }
   function ruhig() { if (ruhe) clearTimeout(ruhe.timer); ruhe = null; }
-  function einrasten(a, [x, y]) {                          // Endpunkt; fast waagrecht/senkrecht genau
-    const dx = (x - a[0]) * W, dy = (y - a[1]) * H, w = Math.abs(Math.atan2(dy, dx)) * 180 / Math.PI;
-    if (Math.min(w, 180 - w) <= RASTER_GRAD) return [x, a[1]];
-    if (Math.abs(w - 90) <= RASTER_GRAD) return [a[0], y];
-    return [x, y];
+  function ecke(p, s, ausser) {                            // naechstes Ende einer anderen geraden Linie (oder null)
+    let beste = null, d0 = ECKE_PX;
+    striche().forEach(o => {
+      if (o === s || o.pkte.length !== 2 || !o.marker !== !s.marker) return;
+      o.pkte.forEach(q => {
+        const d = Math.hypot((q[0] - p[0]) * W, (q[1] - p[1]) * H);
+        if (d <= d0 && !(ausser && q[0] === ausser[0] && q[1] === ausser[1])) { d0 = d; beste = q; }
+      });
+    });
+    return beste && [beste[0], beste[1]];
+  }
+  function einrasten(s, a, e, px) {                        // Endpunkt e der Linie ab a: Ecke, waagrecht, senkrecht, frei
+    const q = ecke(e, s, a);
+    if (q) { rast = 'Ecke'; return q; }
+    const dx = (e[0] - a[0]) * W, dy = (e[1] - a[1]) * H;
+    const tol = Math.min(px, Math.hypot(dx, dy) * Math.sin(RASTER_GRAD * Math.PI / 180));
+    if (Math.abs(dy) <= tol && Math.abs(dy) <= Math.abs(dx)) { rast = 'waagrecht'; return [e[0], a[1]]; }
+    if (Math.abs(dx) <= tol) { rast = 'senkrecht'; return [a[0], e[1]]; }
+    rast = 'frei'; return [e[0], e[1]];
   }
   function begradigen(s) {
     const p = s.pkte, a = p[0], e = p[p.length - 1];
@@ -2781,12 +2803,14 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     pruefung = `Abstand ${(100 * abstand / l).toFixed(1)} % (max 12), zurück ${rueck.toFixed(0)} px (max ${RUECK_MAX(l).toFixed(0)})`;
     if (abstand > .12 * l || rueck > RUECK_MAX(l)) { pruefung = 'krumm: ' + pruefung; return; }
     pruefung = 'GERADE: ' + pruefung;
-    gerade = s;
-    linieZiehen(s, e);
+    gerade = s; geradeAb = e;
+    const start = ecke(a, s);
+    linieZiehen(s, e, RASTER_PX, start);
+    if (start) rast = 'Anfang an Ecke, Ende ' + rast;
   }
-  function linieZiehen(s, ende) {                          // gerade Linie neu zeichnen, Ende bei ende
-    const alt = s.pkte;
-    s.pkte = [alt[0], einrasten(alt[0], ende)];
+  function linieZiehen(s, ende, px, start) {              // gerade Linie neu zeichnen, Ende bei ende (start: neuer Anfang)
+    const alt = s.pkte, a = start || alt[0];
+    s.pkte = [a, einrasten(s, a, ende, px)];
     if (!s.marker) { malen('stift'); return; }
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     alt.concat(s.pkte).forEach(([x, y]) => {
@@ -2842,7 +2866,11 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
       lassoWeiter(ab); return;
     }
     if (strich.radierer) { (liste.length ? liste : [e]).forEach(radieren); malen(); return; }
-    if (gerade === strich) { linieZiehen(strich, pos(e)); return; }   // gerade Linie: Stift zieht das Ende
+    if (gerade === strich) {                 // gerade Linie: Stift zieht das Ende (erst, wenn er sich wirklich bewegt)
+      const p = pos(e);
+      if (geradeAb && Math.hypot((p[0] - geradeAb[0]) * W, (p[1] - geradeAb[1]) * H) <= RUHE_PX) return;
+      geradeAb = null; linieZiehen(strich, p, RASTER_PX_ZIEHEN); return;
+    }
     const ab = strich.pkte.length - 1;
     (liste.length ? liste : [e]).forEach(c => strich.pkte.push(pos(c)));
     weiter(strich, ab);
@@ -2865,7 +2893,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
       if (e.type === 'pointercancel' && gerade !== strich && still >= RUHE_MIN_MS) begradigen(strich);
       if (gerade !== strich) weiter(strich, strich.pkte.length - 1, true);   // Endstueck bis zum Endpunkt
       if (diagnose) diagnose.textContent = `${e.type} (${e.pointerType}) nach ${still.toFixed(0)} ms Ruhe, ` +
-        `${strich.pkte.length} Punkte\n${pruefung || 'nicht geprueft (Ruhe zu kurz)'}`;
+        `${strich.pkte.length} Punkte\n${pruefung || 'nicht geprueft (Ruhe zu kurz)'}` + (gerade === strich ? `\nEnde: ${rast}` : '');
     }
     if (strich && !strich.lasso) geaendert();
     strich = null; gerade = null; ruhig();
