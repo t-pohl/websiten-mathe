@@ -1406,42 +1406,11 @@ body.besprechung-seite .navbar { position: static; }
   <meta name="apple-mobile-web-app-title" content="Terme – Ausklammern">
   <meta name="generator" content="tafelbild (schule/tafelbild_via_claude)">
   <style>
+/* == tafelbild-werkzeug: stile (tafelbild erneuern ersetzt bis zur Ende-Marke) == */
 /* ===== Interaktives Tafelbild: Folienmodus fuers Plenum (tafelbild.py) =====
    Liegt ueber dem Stylesheet des Lehrbuchs (Vorlage). Alles skaliert mit der Fenstergroesse. */
 html, body.folien-modus { height: 100%; overflow: hidden; }
 body.folien-modus { display: flex; flex-direction: column; background: #f7f8fa; }
-
-/* --- Kopfzeile: Reiter links (scrollen bei vielen Folien), Werkzeuge immer oben rechts.
-   Feste Hoehe: Die Folie darunter springt nie, egal was in der Kopfzeile ein- oder ausgeblendet wird (Stift-Leiste
-   statt Reitern, der Home-Knopf der Web-App aus websiten/gemeinsam/offline.js, eine Scrollleiste). Alles darin muss
-   in 2.4rem passen (Hoehe minus padding-top); die Werkzeuge sind genau so hoch. Die Reiter scrollen ohne sichtbare
-   Scrollleiste (sie wuerde Hoehe kosten): Wischen/Mausrad, und der aktive Reiter wird ins Bild geholt (folien.js). */
-.folien-kopf { flex: none; display: flex; align-items: stretch; background: #0f3d4a; padding: .4rem .6rem 0; gap: .5rem;
-  box-sizing: border-box; height: 2.8rem; }
-.folien-reiter { flex: 1 1 auto; min-width: 0; display: flex; gap: .25rem; overflow-x: auto; overflow-y: hidden;
-  scrollbar-width: none; }
-.folien-reiter::-webkit-scrollbar { display: none; }
-/* Titel immer ganz ausgeschrieben (nie "..."): Reiter schrumpfen nicht, zu viele scrollen in der Leiste */
-.folien-reiter button[role=tab] { flex: none; min-width: 3.2em; border: 0; cursor: pointer; font: inherit; font-weight: 600;
-  font-size: clamp(.8rem, 1.1vw, 1.05rem); padding: .55em 1.1em; border-radius: 8px 8px 0 0; background: rgba(255,255,255,.12);
-  color: #d7e6ea; white-space: nowrap; }
-/* Pfeile vor und nach den Reitern (folien.js), nur wenn nicht alle Reiter Platz haben (Kopfzeile .reiter-ueberlauf).
-   Dann ist ihr Platz immer reserviert; ein Pfeil ist nur sichtbar, solange auf seiner Seite Reiter verdeckt sind
-   (sonst .aus: unsichtbar, der Platz bleibt - so springen die Reiter beim Erscheinen nicht). */
-.folien-pfeil { display: none; flex: none; align-self: center; margin-bottom: .4rem; border: 0; background: transparent;
-  color: #d7e6ea; cursor: pointer; padding: .3rem .35rem; border-radius: 8px; line-height: 0; touch-action: manipulation; }
-.folien-kopf.reiter-ueberlauf .folien-pfeil { display: inline-flex; }
-.folien-pfeil:hover { color: #fff; background: rgba(255,255,255,.12); }
-.folien-pfeil.aus { visibility: hidden; pointer-events: none; }
-.folien-kopf.stift-an .folien-pfeil { display: none; }
-.folien-reiter button[role=tab]:hover { background: rgba(255,255,255,.22); color: #fff; }
-.folien-reiter button[role=tab][aria-selected=true] { background: #f7f8fa; color: #0f3d4a; }
-.folien-kopf button:focus-visible { outline: 3px solid #4fe0dc; outline-offset: -3px; }
-.folien-werkzeuge { flex: none; display: flex; align-items: center; gap: .2rem; padding-bottom: .4rem; }
-.folien-werkzeuge button { border: 0; background: transparent; color: #d7e6ea; cursor: pointer; font-size: 1.4rem;
-  line-height: 1; padding: .3rem .55rem; border-radius: 8px; display: inline-flex; align-items: center; }
-.folien-werkzeuge button:hover { color: #fff; background: rgba(255,255,255,.12); }
-.folien-werkzeuge button[hidden] { display: none; }
 
 /* --- Folien fuellen den restlichen Bildschirm, keine Kaesten --- */
 .folien { flex: 1 1 auto; min-height: 0; position: relative; }
@@ -1513,118 +1482,12 @@ body.folien-modus { display: flex; flex-direction: column; background: #f7f8fa; 
 .gsvg-kante.schritt-aktuell { stroke-width: 9 !important; filter: drop-shadow(0 0 5px #f59e0b) drop-shadow(0 0 5px #f59e0b); }
 .gsvg-gewicht.schritt-aktuell { font-weight: 800; font-size: 20px; fill: #c2410c; opacity: 1; }
 
-/* --- Laserpointer: Flaeche ueber allem faengt Klicks ab, nur der Laser-Knopf liegt darueber --- */
-.folien-werkzeuge .folien-laser[aria-pressed=true] { background: #ef4444; color: #fff; position: relative; z-index: 3001;
-  box-shadow: 0 0 0 2px #fecaca; }
-.laser-flaeche { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 3000; cursor: none;
-  touch-action: pan-x pan-y pinch-zoom; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.laser-flaeche[hidden] { display: none; }
-/* Laser an: auch der Stift-Knopf liegt ueber der Laser-Flaeche -> direkt zum Stift umschalten */
-body.laser-an .stift-gruppe { z-index: 3001; }
-/* ... und der Plus-Knopf (neue tmp-Folie): er schaltet vom Laser direkt zum Stift */
-body.laser-an .folien-werkzeuge .folien-neu { position: relative; z-index: 3001; }
-
 /* --- Videofolie --- */
 .folie-video > .content-block { align-items: center; justify-content: center; gap: 1.5vh; }
 .folie-video h2 { font-size: clamp(1.6rem, 3.2vw, 3.4rem); color: #0f3d4a; flex: none; }
 .folie-video .video-rahmen { flex: 1 1 0; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
 .folie-video video { width: 100%; height: 100%; object-fit: contain; background: #000; border-radius: 6px; }
 .folie-video figcaption { flex: none; font-size: clamp(1rem, 1.6vw, 1.7rem); color: #4a5a63; }
-
-/* --- Stift: erster Knopf oben rechts (vor Laser und Vollbild); an = die Leiste mit Farben, Dicken und Werkzeugen
-       klappt in der Kopfzeile nach links auf und nimmt den Platz der Reiter ein. Die Reiter bleiben unsichtbar im
-       Layout (Breite 0), damit die Kopfzeile ihre Hoehe behaelt und die Schrift auf der Folie nicht verrutscht. --- */
-.stift-gruppe { position: relative; display: flex; align-items: center; align-self: center; min-width: 0; }
-.folien-kopf.stift-an .folien-reiter { visibility: hidden; flex: 0 0 0; overflow: hidden; }
-.folien-kopf.stift-an .folien-werkzeuge { flex: 1 1 auto; min-width: 0; justify-content: flex-end; }
-.folien-werkzeuge .folien-stift { position: relative; }
-.folien-werkzeuge .folien-stift::after { content: ""; position: absolute; right: .3rem; bottom: .3rem; width: .5rem; height: .5rem;
-  border-radius: 50%; background: var(--farbe, #1b1f24); box-shadow: 0 0 0 1.5px #0f3d4a, 0 0 0 2.5px #d7e6ea; }
-.stift-gruppe.offen .folien-stift { background: #f7f8fa; color: #0f3d4a; border-radius: 0 8px 8px 0; }
-.stift-gruppe.offen .folien-stift:hover { background: #f7f8fa; color: #0f3d4a; }
-.stift-palette { display: flex; flex-direction: row; align-items: center; align-self: stretch; gap: .3rem; min-width: 0;
-  padding: 0 .4rem 0 .6rem; background: #f7f8fa; border-radius: 8px 0 0 8px; }
-.stift-palette[hidden] { display: none; }
-/* iPad hoch (820 px): mit allen Knoepfen passt die Leiste nur mit engeren Abstaenden in die Kopfzeile */
-@media (max-width: 900px) { .stift-palette { gap: .12rem; padding: 0 .25rem 0 .4rem; } }
-.stift-palette hr { align-self: center; width: 0; height: 1.3rem; border: 0; border-left: 1px solid #c9d4d8; margin: 0 .15rem; }
-.folien-werkzeuge .stift-farbe { flex: none; width: 1.35rem; height: 1.35rem; padding: 0; border-radius: 50%; background: var(--farbe);
-  box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
-.folien-werkzeuge .stift-farbe:hover { background: var(--farbe); transform: scale(1.12); }
-.folien-werkzeuge .stift-farbe[aria-pressed=true] { box-shadow: inset 0 0 0 1px rgba(0,0,0,.25), 0 0 0 3px #f7f8fa, 0 0 0 5px #0f3d4a; }
-.folien-werkzeuge .stift-werkzeug { flex: none; color: #0f3d4a; padding: .2rem; }
-.folien-werkzeuge .stift-werkzeug:hover { color: #0f3d4a; background: #e3ebee; }
-.folien-werkzeuge .stift-werkzeug[aria-pressed=true] { background: #0f3d4a; color: #fff; }
-.folien-werkzeuge .stift-werkzeug:disabled { opacity: .3; cursor: default; background: none; }
-.stift-flaeche { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 50; pointer-events: none; }
-/* Textmarker: unter der Schrift, multipliziert mit der Folie -> durchscheinend, Text bleibt dunkel, Farben mischen sich */
-.marker-flaeche { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 49; pointer-events: none; mix-blend-mode: multiply; }
-/* Lineal: ueber dem Textmarker, unter der Schrift (steht im DOM vor .stift-flaeche); Ereignisse kommen ueber die Stiftflaeche */
-.lineal-flaeche { position: absolute; left: 0; top: 0; z-index: 50; pointer-events: none; }   /* Lage und Groesse: folien.js (sichtbarer Ausschnitt) */
-.stift-flaeche.aktiv { pointer-events: auto; cursor: crosshair; touch-action: pan-x pan-y pinch-zoom; -webkit-user-select: none; user-select: none;
-  -webkit-touch-callout: none; }
-/* Hineingezoomt: Werkzeuge (Stift samt Leiste, Laser, Vollbild) schweben im sichtbaren Ausschnitt (Position/Massstab
-   setzt folien.js), auch ueber der Laser-Flaeche */
-.folien-werkzeuge.schwebt { position: fixed; z-index: 3002; transform-origin: 0 0; background: #0f3d4a; border-radius: 10px;
-  padding: .3rem; box-shadow: 0 6px 18px rgba(15, 61, 74, .35); }
-.stift-flaeche.aktiv.radiert { cursor: cell; }
-.stift-flaeche.aktiv.lasso.verschiebbar { cursor: move; }
-.folien-werkzeuge .stift-dicke { flex: none; width: 1.8rem; height: 1.6rem; padding: 0; justify-content: center; border-radius: 6px; }
-.folien-werkzeuge .stift-dicke:hover { background: #e3ebee; }
-.stift-dicke span { width: var(--d); height: var(--d); border-radius: 50%; background: var(--farbe, #1b1f24);
-  box-shadow: 0 0 0 1px rgba(0,0,0,.3); }
-.stift-dicke.radierer span { border: 1.5px dashed #0f3d4a; box-shadow: none; box-sizing: border-box; }
-.stift-dicke.marker span { border-radius: 3px; height: calc(var(--d) + 2px); width: calc(var(--d) * .7 + 3px); }
-.folien-werkzeuge .stift-farbe:disabled { opacity: .25; cursor: default; transform: none; }
-.folien-werkzeuge .stift-dicke[aria-pressed=true] { background: #d3e0e5; box-shadow: inset 0 0 0 2px #0f3d4a; }
-.folien-werkzeuge .stift-dicke:disabled { opacity: .3; cursor: default; background: none; }
-/* Auswahl-Leiste unter einer Lasso-Auswahl (Lage und Massstab setzt folien.js): Farbknopf zeigt die Farbe der Auswahl
-   oder einen Farbkreis (mehrere Farben), klappt "Farbe ändern" auf; der Dickeknopf "Strichdicke ändern" (Punkte in der
-   Farbe der Auswahl); dahinter Ausschneiden, Duplizieren und der
-   Muelleimer (rot wie in Goodnotes). "Einfügen" erscheint nach einem Tipp mit dem Lasso, wenn etwas ausgeschnitten ist. */
-.auswahl-leiste, .auswahl-feld { position: absolute; z-index: 60; transform-origin: 0 0; background: #fff;
-  box-shadow: 0 0 0 1px rgba(15, 61, 74, .12), 0 6px 18px rgba(15, 61, 74, .22); touch-action: manipulation;
-  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.auswahl-leiste { display: flex; align-items: center; gap: .3rem; padding: .3rem .45rem; border-radius: 999px; }
-.auswahl-leiste[hidden], .auswahl-feld[hidden] { display: none; }
-.auswahl-leiste button { flex: none; display: flex; align-items: center; justify-content: center; width: 2.4rem; height: 2.4rem;
-  padding: 0; border: 0; border-radius: 50%; background: transparent; color: #0f3d4a; cursor: pointer; }
-.auswahl-leiste button:hover { background: #e3ebee; }
-.auswahl-leiste .auswahl-farbe { width: 2rem; height: 2rem; margin: .2rem; background: var(--farbe, #1b1f24); color: #fff;
-  box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
-.auswahl-leiste .auswahl-farbe:hover { background: var(--farbe, #1b1f24); transform: scale(1.08); }
-.auswahl-leiste .auswahl-farbe.hell { color: #1b1f24; }
-.auswahl-leiste .auswahl-farbe.bunt, .auswahl-leiste .auswahl-farbe.bunt:hover { color: #fff;
-  background: radial-gradient(circle, rgba(255,255,255,.95) 0 22%, rgba(255,255,255,0) 62%),
-    conic-gradient(#ef4444, #f97316, #facc15, #22c55e, #06b6d4, #3b82f6, #a855f7, #ec4899, #ef4444); }
-.auswahl-leiste .auswahl-farbe.bunt svg { color: #1b1f24; }
-.auswahl-leiste .auswahl-farbe[aria-expanded=true] { box-shadow: inset 0 0 0 1px rgba(0,0,0,.25), 0 0 0 2px #fff, 0 0 0 4px #0f3d4a; }
-.auswahl-leiste svg { width: 1.3rem; height: 1.3rem; }
-.auswahl-leiste .auswahl-dicke[aria-expanded=true] { background: #d3e0e5; }
-.auswahl-leiste .auswahl-loeschen { color: #dc2626; }
-.auswahl-leiste .auswahl-loeschen:hover { background: #fde8e8; }
-.auswahl-leiste .auswahl-loeschen svg { width: 1.45rem; height: 1.45rem; }
-.auswahl-einfuegen { position: absolute; z-index: 60; transform-origin: 0 0; padding: .55rem 1rem; border: 0;
-  border-radius: 10px; background: #1b1f24; color: #fff; font: 600 .95rem/1.2 system-ui, sans-serif; cursor: pointer;
-  box-shadow: 0 6px 18px rgba(15, 61, 74, .3); touch-action: manipulation; -webkit-user-select: none; user-select: none; }
-.auswahl-einfuegen:hover { background: #0f3d4a; }
-.auswahl-einfuegen[hidden] { display: none; }
-.auswahl-trenner { align-self: stretch; width: 0; margin: .35rem .1rem; border-left: 1px solid #d5dee2; }
-.auswahl-feld { padding: .55rem .7rem .7rem; border-radius: 14px; color: #0f3d4a; }
-.auswahl-titel { font: 600 .95rem/1.2 system-ui, sans-serif; text-align: center; margin-bottom: .55rem; }
-.auswahl-raster { display: flex; gap: .55rem; }
-.auswahl-raster button { flex: none; display: flex; align-items: center; justify-content: center; width: 2.2rem; height: 2.2rem;
-  padding: 0; border: 0; border-radius: 50%; background: var(--farbe); color: #fff; cursor: pointer;
-  box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
-.auswahl-raster button:hover { transform: scale(1.1); }
-.auswahl-raster button.hell { color: #1b1f24; }
-.auswahl-raster button svg { width: 1.3rem; height: 1.3rem; visibility: hidden; }
-.auswahl-raster button[aria-pressed=true] svg { visibility: visible; }
-.auswahl-raster button:disabled { opacity: .25; cursor: default; transform: none; }
-.auswahl-dicken .auswahl-raster button { background: #f1f5f7; box-shadow: none; }
-.auswahl-dicken .auswahl-raster button:hover { transform: none; background: #e3ebee; }
-.auswahl-dicken .auswahl-raster button[aria-pressed=true] { background: #d3e0e5; box-shadow: inset 0 0 0 2px #0f3d4a; }
-.auswahl-dicken .auswahl-raster span { width: var(--d); height: var(--d); border-radius: 50%; background: var(--farbe, #1b1f24); }
 
 /* --- Eigene Folie (art "eigen"): Block fuellt die Folie, Inhalt baut das Skript der Stunde --- */
 .block-eigen { padding: 1vh 1.5vw; }
@@ -1643,7 +1506,7 @@ body.laser-an .folien-werkzeuge .folien-neu { position: relative; z-index: 3001;
 .folie-blatt.gescrollt::-webkit-scrollbar-thumb { background: #8fa6b3; }
 /* Blatt dreimal so hoch wie der sichtbare Bereich: nach unten scrollen gibt mehr Platz */
 .folie-blatt > .blatt { height: 300%; }
-/* Ein Kaestchen = 1 cm am Lineal = 1/32 der Folienbreite (--cm setzt folien.js aus der Breite von main.folien,
+/* Ein Kaestchen = 1 cm am Lineal = 1/32 der Folienbreite (--cm setzt tinte/stift.js aus der Breite von main.folien,
    ohne Skript die Fensterbreite). Das Blatt ist so etwa 31 Kaestchen breit. */
 .folie-blatt > .blatt { --kaestchen: var(--cm, calc(100vw / 32)); background-color: #fff; border-radius: 4px;
   box-shadow: 0 1px 3px rgba(15, 61, 74, .18), 0 6px 18px rgba(15, 61, 74, .08); background-position: -1px -1px; }
@@ -1731,15 +1594,166 @@ body.laser-an .folien-werkzeuge .folien-neu { position: relative; z-index: 3001;
 .blatt-text ul { margin: 0 0 .4em; padding-left: 1.4em; }
 .blatt-text ul:last-child { margin-bottom: 0; }
 
-/* --- PDF-Export (folien.js, TafelExport): Knopf rechts neben Plus, Dialog darunter, Schleier ueber der Folie waehrend
-       des Aufnehmens (die Folien wechseln darunter), Seitenenden auf Blaettern nur bei Stift an --- */
+/* --- Seitenenden auf Blaettern (TafelExport): Marken am Rand, nur bei Stift an --- */
+.blatt-seitenende { position: absolute; left: 0; right: 0; height: 0; z-index: 1; pointer-events: none; display: none; }
+body.stift-an .blatt-seitenende { display: block; }
+.blatt-seitenende::before, .blatt-seitenende::after { content: ""; position: absolute; top: -1px; width: 2.4rem;
+  border-top: 2px dashed rgba(15, 61, 74, .5); }
+.blatt-seitenende::before { left: .15rem; }
+.blatt-seitenende::after { right: .15rem; }
+.blatt-seitenende span { position: absolute; right: .2rem; bottom: 3px; font: 600 .62rem/1 'Segoe UI', system-ui, sans-serif;
+  color: rgba(15, 61, 74, .55); letter-spacing: .02em; }
+
+/* ===== tinte: Kopfzeile, Stift, Laser, Export-Dialog (gemeinsam fuer Tafelbilder und myNotes, siehe tinte/README.md).
+   Groessen in rem/vw wie im Tafelbild; der Wirt setzt nur --cm (TafelStift) und gestaltet seine Seiten selbst. ===== */
+
+/* --- Kopfzeile: Reiter links (scrollen bei vielen Folien), Werkzeuge immer oben rechts.
+   Feste Hoehe: Die Folie darunter springt nie, egal was in der Kopfzeile ein- oder ausgeblendet wird (Stift-Leiste
+   statt Reitern, der Home-Knopf der Web-App aus websiten/gemeinsam/offline.js, eine Scrollleiste). Alles darin muss
+   in 2.4rem passen (Hoehe minus padding-top); die Werkzeuge sind genau so hoch. Die Reiter scrollen ohne sichtbare
+   Scrollleiste (sie wuerde Hoehe kosten): Wischen/Mausrad, und der aktive Reiter wird ins Bild geholt (Wirt). */
+.folien-kopf { flex: none; display: flex; align-items: stretch; background: #0f3d4a; padding: .4rem .6rem 0; gap: .5rem;
+  box-sizing: border-box; height: 2.8rem; }
+.folien-reiter { flex: 1 1 auto; min-width: 0; display: flex; gap: .25rem; overflow-x: auto; overflow-y: hidden;
+  scrollbar-width: none; }
+.folien-reiter::-webkit-scrollbar { display: none; }
+/* Titel immer ganz ausgeschrieben (nie "..."): Reiter schrumpfen nicht, zu viele scrollen in der Leiste */
+.folien-reiter button[role=tab] { flex: none; min-width: 3.2em; border: 0; cursor: pointer; font: inherit; font-weight: 600;
+  font-size: clamp(.8rem, 1.1vw, 1.05rem); padding: .55em 1.1em; border-radius: 8px 8px 0 0; background: rgba(255,255,255,.12);
+  color: #d7e6ea; white-space: nowrap; }
+/* Pfeile vor und nach den Reitern (Wirt, Tafelbild: folien.js), nur wenn nicht alle Reiter Platz haben (Kopfzeile .reiter-ueberlauf).
+   Dann ist ihr Platz immer reserviert; ein Pfeil ist nur sichtbar, solange auf seiner Seite Reiter verdeckt sind
+   (sonst .aus: unsichtbar, der Platz bleibt - so springen die Reiter beim Erscheinen nicht). */
+.folien-pfeil { display: none; flex: none; align-self: center; margin-bottom: .4rem; border: 0; background: transparent;
+  color: #d7e6ea; cursor: pointer; padding: .3rem .35rem; border-radius: 8px; line-height: 0; touch-action: manipulation; }
+.folien-kopf.reiter-ueberlauf .folien-pfeil { display: inline-flex; }
+.folien-pfeil:hover { color: #fff; background: rgba(255,255,255,.12); }
+.folien-pfeil.aus { visibility: hidden; pointer-events: none; }
+.folien-kopf.stift-an .folien-pfeil { display: none; }
+.folien-reiter button[role=tab]:hover { background: rgba(255,255,255,.22); color: #fff; }
+.folien-reiter button[role=tab][aria-selected=true] { background: #f7f8fa; color: #0f3d4a; }
+.folien-kopf button:focus-visible { outline: 3px solid #4fe0dc; outline-offset: -3px; }
+.folien-werkzeuge { flex: none; display: flex; align-items: center; gap: .2rem; padding-bottom: .4rem; }
+.folien-werkzeuge button { border: 0; background: transparent; color: #d7e6ea; cursor: pointer; font-size: 1.4rem;
+  line-height: 1; padding: .3rem .55rem; border-radius: 8px; display: inline-flex; align-items: center; }
+.folien-werkzeuge button:hover { color: #fff; background: rgba(255,255,255,.12); }
+.folien-werkzeuge button[hidden] { display: none; }
+
+/* --- Laserpointer: Flaeche ueber allem faengt Klicks ab, nur der Laser-Knopf liegt darueber --- */
+.folien-werkzeuge .folien-laser[aria-pressed=true] { background: #ef4444; color: #fff; position: relative; z-index: 3001;
+  box-shadow: 0 0 0 2px #fecaca; }
+.laser-flaeche { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 3000; cursor: none;
+  touch-action: pan-x pan-y pinch-zoom; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.laser-flaeche[hidden] { display: none; }
+/* Laser an: auch der Stift-Knopf liegt ueber der Laser-Flaeche -> direkt zum Stift umschalten */
+body.laser-an .stift-gruppe { z-index: 3001; }
+/* ... und der Plus-Knopf (neue tmp-Folie): er schaltet vom Laser direkt zum Stift */
+body.laser-an .folien-werkzeuge .folien-neu { position: relative; z-index: 3001; }
+
+/* --- Stift: erster Knopf oben rechts (vor Laser und Vollbild); an = die Leiste mit Farben, Dicken und Werkzeugen
+       klappt in der Kopfzeile nach links auf und nimmt den Platz der Reiter ein. Die Reiter bleiben unsichtbar im
+       Layout (Breite 0), damit die Kopfzeile ihre Hoehe behaelt und die Schrift auf der Folie nicht verrutscht. --- */
+.stift-gruppe { position: relative; display: flex; align-items: center; align-self: center; min-width: 0; }
+.folien-kopf.stift-an .folien-reiter { visibility: hidden; flex: 0 0 0; overflow: hidden; }
+.folien-kopf.stift-an .folien-werkzeuge { flex: 1 1 auto; min-width: 0; justify-content: flex-end; }
+.folien-werkzeuge .folien-stift { position: relative; }
+.folien-werkzeuge .folien-stift::after { content: ""; position: absolute; right: .3rem; bottom: .3rem; width: .5rem; height: .5rem;
+  border-radius: 50%; background: var(--farbe, #1b1f24); box-shadow: 0 0 0 1.5px #0f3d4a, 0 0 0 2.5px #d7e6ea; }
+.stift-gruppe.offen .folien-stift { background: #f7f8fa; color: #0f3d4a; border-radius: 0 8px 8px 0; }
+.stift-gruppe.offen .folien-stift:hover { background: #f7f8fa; color: #0f3d4a; }
+.stift-palette { display: flex; flex-direction: row; align-items: center; align-self: stretch; gap: .3rem; min-width: 0;
+  padding: 0 .4rem 0 .6rem; background: #f7f8fa; border-radius: 8px 0 0 8px; }
+.stift-palette[hidden] { display: none; }
+/* iPad hoch (820 px): mit allen Knoepfen passt die Leiste nur mit engeren Abstaenden in die Kopfzeile */
+@media (max-width: 900px) { .stift-palette { gap: .12rem; padding: 0 .25rem 0 .4rem; } }
+.stift-palette hr { align-self: center; width: 0; height: 1.3rem; border: 0; border-left: 1px solid #c9d4d8; margin: 0 .15rem; }
+.folien-werkzeuge .stift-farbe { flex: none; width: 1.35rem; height: 1.35rem; padding: 0; border-radius: 50%; background: var(--farbe);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
+.folien-werkzeuge .stift-farbe:hover { background: var(--farbe); transform: scale(1.12); }
+.folien-werkzeuge .stift-farbe[aria-pressed=true] { box-shadow: inset 0 0 0 1px rgba(0,0,0,.25), 0 0 0 3px #f7f8fa, 0 0 0 5px #0f3d4a; }
+.folien-werkzeuge .stift-werkzeug { flex: none; color: #0f3d4a; padding: .2rem; }
+.folien-werkzeuge .stift-werkzeug:hover { color: #0f3d4a; background: #e3ebee; }
+.folien-werkzeuge .stift-werkzeug[aria-pressed=true] { background: #0f3d4a; color: #fff; }
+.folien-werkzeuge .stift-werkzeug:disabled { opacity: .3; cursor: default; background: none; }
+.stift-flaeche { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 50; pointer-events: none; }
+/* Textmarker: unter der Schrift, multipliziert mit der Folie -> durchscheinend, Text bleibt dunkel, Farben mischen sich */
+.marker-flaeche { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 49; pointer-events: none; mix-blend-mode: multiply; }
+/* Lineal: ueber dem Textmarker, unter der Schrift (steht im DOM vor .stift-flaeche); Ereignisse kommen ueber die Stiftflaeche */
+.lineal-flaeche { position: absolute; left: 0; top: 0; z-index: 50; pointer-events: none; }   /* Lage und Groesse: stift.js (sichtbarer Ausschnitt) */
+.stift-flaeche.aktiv { pointer-events: auto; cursor: crosshair; touch-action: pan-x pan-y pinch-zoom; -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none; }
+/* Hineingezoomt: Werkzeuge (Stift samt Leiste, Laser, Vollbild) schweben im sichtbaren Ausschnitt (Position/Massstab
+   setzt stift.js), auch ueber der Laser-Flaeche */
+.folien-werkzeuge.schwebt { position: fixed; z-index: 3002; transform-origin: 0 0; background: #0f3d4a; border-radius: 10px;
+  padding: .3rem; box-shadow: 0 6px 18px rgba(15, 61, 74, .35); }
+.stift-flaeche.aktiv.radiert { cursor: cell; }
+.stift-flaeche.aktiv.lasso.verschiebbar { cursor: move; }
+.folien-werkzeuge .stift-dicke { flex: none; width: 1.8rem; height: 1.6rem; padding: 0; justify-content: center; border-radius: 6px; }
+.folien-werkzeuge .stift-dicke:hover { background: #e3ebee; }
+.stift-dicke span { width: var(--d); height: var(--d); border-radius: 50%; background: var(--farbe, #1b1f24);
+  box-shadow: 0 0 0 1px rgba(0,0,0,.3); }
+.stift-dicke.radierer span { border: 1.5px dashed #0f3d4a; box-shadow: none; box-sizing: border-box; }
+.stift-dicke.marker span { border-radius: 3px; height: calc(var(--d) + 2px); width: calc(var(--d) * .7 + 3px); }
+.folien-werkzeuge .stift-farbe:disabled { opacity: .25; cursor: default; transform: none; }
+.folien-werkzeuge .stift-dicke[aria-pressed=true] { background: #d3e0e5; box-shadow: inset 0 0 0 2px #0f3d4a; }
+.folien-werkzeuge .stift-dicke:disabled { opacity: .3; cursor: default; background: none; }
+/* Auswahl-Leiste unter einer Lasso-Auswahl (Lage und Massstab setzt stift.js): Farbknopf zeigt die Farbe der Auswahl
+   oder einen Farbkreis (mehrere Farben), klappt "Farbe ändern" auf; der Dickeknopf "Strichdicke ändern" (Punkte in der
+   Farbe der Auswahl); dahinter Ausschneiden, Duplizieren und der
+   Muelleimer (rot wie in Goodnotes). "Einfügen" erscheint nach einem Tipp mit dem Lasso, wenn etwas ausgeschnitten ist. */
+.auswahl-leiste, .auswahl-feld { position: absolute; z-index: 60; transform-origin: 0 0; background: #fff;
+  box-shadow: 0 0 0 1px rgba(15, 61, 74, .12), 0 6px 18px rgba(15, 61, 74, .22); touch-action: manipulation;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.auswahl-leiste { display: flex; align-items: center; gap: .3rem; padding: .3rem .45rem; border-radius: 999px; }
+.auswahl-leiste[hidden], .auswahl-feld[hidden] { display: none; }
+.auswahl-leiste button { flex: none; display: flex; align-items: center; justify-content: center; width: 2.4rem; height: 2.4rem;
+  padding: 0; border: 0; border-radius: 50%; background: transparent; color: #0f3d4a; cursor: pointer; }
+.auswahl-leiste button:hover { background: #e3ebee; }
+.auswahl-leiste .auswahl-farbe { width: 2rem; height: 2rem; margin: .2rem; background: var(--farbe, #1b1f24); color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
+.auswahl-leiste .auswahl-farbe:hover { background: var(--farbe, #1b1f24); transform: scale(1.08); }
+.auswahl-leiste .auswahl-farbe.hell { color: #1b1f24; }
+.auswahl-leiste .auswahl-farbe.bunt, .auswahl-leiste .auswahl-farbe.bunt:hover { color: #fff;
+  background: radial-gradient(circle, rgba(255,255,255,.95) 0 22%, rgba(255,255,255,0) 62%),
+    conic-gradient(#ef4444, #f97316, #facc15, #22c55e, #06b6d4, #3b82f6, #a855f7, #ec4899, #ef4444); }
+.auswahl-leiste .auswahl-farbe.bunt svg { color: #1b1f24; }
+.auswahl-leiste .auswahl-farbe[aria-expanded=true] { box-shadow: inset 0 0 0 1px rgba(0,0,0,.25), 0 0 0 2px #fff, 0 0 0 4px #0f3d4a; }
+.auswahl-leiste svg { width: 1.3rem; height: 1.3rem; }
+.auswahl-leiste .auswahl-dicke[aria-expanded=true] { background: #d3e0e5; }
+.auswahl-leiste .auswahl-loeschen { color: #dc2626; }
+.auswahl-leiste .auswahl-loeschen:hover { background: #fde8e8; }
+.auswahl-leiste .auswahl-loeschen svg { width: 1.45rem; height: 1.45rem; }
+.auswahl-einfuegen { position: absolute; z-index: 60; transform-origin: 0 0; padding: .55rem 1rem; border: 0;
+  border-radius: 10px; background: #1b1f24; color: #fff; font: 600 .95rem/1.2 system-ui, sans-serif; cursor: pointer;
+  box-shadow: 0 6px 18px rgba(15, 61, 74, .3); touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.auswahl-einfuegen:hover { background: #0f3d4a; }
+.auswahl-einfuegen[hidden] { display: none; }
+.auswahl-trenner { align-self: stretch; width: 0; margin: .35rem .1rem; border-left: 1px solid #d5dee2; }
+.auswahl-feld { padding: .55rem .7rem .7rem; border-radius: 14px; color: #0f3d4a; }
+.auswahl-titel { font: 600 .95rem/1.2 system-ui, sans-serif; text-align: center; margin-bottom: .55rem; }
+.auswahl-raster { display: flex; gap: .55rem; }
+.auswahl-raster button { flex: none; display: flex; align-items: center; justify-content: center; width: 2.2rem; height: 2.2rem;
+  padding: 0; border: 0; border-radius: 50%; background: var(--farbe); color: #fff; cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
+.auswahl-raster button:hover { transform: scale(1.1); }
+.auswahl-raster button.hell { color: #1b1f24; }
+.auswahl-raster button svg { width: 1.3rem; height: 1.3rem; visibility: hidden; }
+.auswahl-raster button[aria-pressed=true] svg { visibility: visible; }
+.auswahl-raster button:disabled { opacity: .25; cursor: default; transform: none; }
+.auswahl-dicken .auswahl-raster button { background: #f1f5f7; box-shadow: none; }
+.auswahl-dicken .auswahl-raster button:hover { transform: none; background: #e3ebee; }
+.auswahl-dicken .auswahl-raster button[aria-pressed=true] { background: #d3e0e5; box-shadow: inset 0 0 0 2px #0f3d4a; }
+.auswahl-dicken .auswahl-raster span { width: var(--d); height: var(--d); border-radius: 50%; background: var(--farbe, #1b1f24); }
+
+/* --- PDF-Export (dialog.js, TafelDialog): Knopf rechts neben Plus, Dialog darunter, Schleier ueber den Seiten waehrend
+       des Aufnehmens (die Seiten wechseln darunter); im Dialog die Zeile der Handschrift-Erkennung (schrift.js) --- */
 body.laser-an .folien-werkzeuge .folien-export { position: relative; z-index: 3001; }
 .folien-werkzeuge .folien-export[aria-expanded=true] { background: rgba(255,255,255,.18); color: #fff; }
 .export-dialog { position: fixed; top: 3.1rem; right: .6rem; z-index: 3100; width: min(21rem, calc(100vw - 1.2rem));
   display: flex; flex-direction: column; gap: .5rem; padding: .7rem .8rem .8rem; background: #fff; color: #1f2937;
   border-radius: 12px; box-shadow: 0 10px 30px rgba(15, 23, 42, .3); font: 1rem/1.3 'Segoe UI', system-ui, sans-serif; }
 .export-dialog[hidden] { display: none; }
-.export-dialog[style*=scale] { transform-origin: 0 0; }   /* hineingezoomt, siehe lage() in folien.js */
+.export-dialog[style*=scale] { transform-origin: 0 0; }   /* hineingezoomt, siehe lage() in dialog.js */
 .export-kopf { display: flex; align-items: center; justify-content: space-between; color: #0f3d4a; }
 .export-dialog button { border: 0; cursor: pointer; font: inherit; border-radius: 9px; }
 .export-zu { background: transparent; color: #64748b; padding: .2rem .45rem; }
@@ -1772,14 +1786,7 @@ body.laser-an .folien-werkzeuge .folien-export { position: relative; z-index: 30
 .export-schleier { position: fixed; z-index: 3050; display: flex; align-items: center; justify-content: center;
   background: #f7f8fa; color: #0f3d4a; font: 600 1.2rem 'Segoe UI', system-ui, sans-serif; }
 .export-schleier[hidden] { display: none; }
-.blatt-seitenende { position: absolute; left: 0; right: 0; height: 0; z-index: 1; pointer-events: none; display: none; }
-body.stift-an .blatt-seitenende { display: block; }
-.blatt-seitenende::before, .blatt-seitenende::after { content: ""; position: absolute; top: -1px; width: 2.4rem;
-  border-top: 2px dashed rgba(15, 61, 74, .5); }
-.blatt-seitenende::before { left: .15rem; }
-.blatt-seitenende::after { right: .15rem; }
-.blatt-seitenende span { position: absolute; right: .2rem; bottom: 3px; font: 600 .62rem/1 'Segoe UI', system-ui, sans-serif;
-  color: rgba(15, 61, 74, .55); letter-spacing: .02em; }
+/* == tafelbild-werkzeug: stile ende == */
 
   </style>
   <script type="application/json" id="tafelbild-quelle">{"titel": "Terme – Ausklammern", "folien": [{"art": "blatt", "reiter": "HA", "muster": "kariert", "bild_breite": 28, "bilder": [{"datei": "Images/ha_0.png", "abstand": 0}, {"datei": "Images/ha_1.png", "abstand": 5}, {"datei": "Images/ha_2.png", "abstand": 5}, {"datei": "Images/ha_3.png", "abstand": 5}, {"datei": "Images/ha_4.png", "abstand": 5}, {"datei": "Images/ha_5.png", "abstand": 5}]}, {"art": "eigen", "reiter": "Rechteck puzzeln", "texte": ["**a)** Begründe, dass das abgebildete Rechteck den Flächeninhalt (a + b) · (c + d) besitzt.\n(a, b, c und d stehen für vier verschiedene Längen.)", ["**b)** Lege das weiße Rechteck so mit den farbigen Rechtecken aus, dass …", "- … es ganz überdeckt wird …\n- … und die farbigen Rechtecke sich nicht überlappen."], "**c)** Beschrifte jedes farbige Rechteck mit einem Term für dessen Flächeninhalt.", "**d)** Notiere mit Hilfe der Beschriftung aus Teil c) einen Summenterm, der mit dem Produktterm (a + b) · (c + d) gleichwertig ist:\n(a + b) · (c + d) = …"], "skript": "rechteck.js", "stil": "rechteck.css", "test": "rechteck.test.js", "daten": {"masse": {"c": 78.6, "d": 125.8, "a": 62.9, "b": 94.2}, "teile": [{"id": "gelb", "farbe": "#fff5c2", "breite": "d", "hoehe": "b", "form": "kreis"}, {"id": "blau", "farbe": "#c8e2f8", "breite": "c", "hoehe": "a", "form": "dreieck"}, {"id": "orange", "farbe": "#f7bd94", "breite": "c", "hoehe": "b", "form": "quadrat"}, {"id": "gruen", "farbe": "#93c68f", "breite": "d", "hoehe": "a", "form": "raute"}], "reihen": [["gelb", "blau"], ["orange", "gruen"]]}}, {"art": "blatt", "reiter": "Nr. 2", "muster": "kariert", "bild_breite": 13, "bilder": [{"datei": "Images/nr2_0.png", "abstand": 5}, {"datei": "Images/nr2_1.png", "abstand": 5}, {"datei": "Images/nr2_2.png", "abstand": 5}, {"datei": "Images/nr2_3.png", "abstand": 5}, {"datei": "Images/nr2_4.png", "abstand": 5}, {"datei": "Images/nr2_5.png", "abstand": 5}]}, {"art": "blatt", "reiter": "Nr. 3", "muster": "kariert", "bild_breite": 29, "bilder": [{"datei": "Images/nr3_0.png", "abstand": 0}, {"datei": "Images/nr3_1.png", "abstand": 0}, {"datei": "Images/nr3_2.png", "abstand": 2}, {"datei": "Images/nr3_3.png", "abstand": 0}, {"datei": "Images/nr3_4.png", "abstand": 2}, {"datei": "Images/nr3_5.png", "abstand": 0}, {"datei": "Images/nr3_6.png", "abstand": 2}, {"datei": "Images/nr3_7.png", "abstand": 0}, {"datei": "Images/nr3_8.png", "abstand": 3}, {"datei": "Images/nr3_9.png", "abstand": 3}, {"datei": "Images/nr3_10.png", "abstand": 3}]}, {"art": "blatt", "reiter": "Nr. 4", "muster": "kariert", "bild_breite": 29, "bilder": [{"datei": "Images/nr4_0.png", "abstand": 0}, {"datei": "Images/nr4_1.png", "abstand": 1}, {"datei": "Images/nr4_2.png", "abstand": 5}, {"datei": "Images/nr4_3.png", "abstand": 5}, {"datei": "Images/nr4_4.png", "abstand": 5}]}, {"art": "blatt", "reiter": "Nr. 6", "muster": "kariert", "bild_breite": 29, "bilder": [{"datei": "Images/nr6_0.png", "abstand": 0}, {"datei": "Images/nr6_1.png", "abstand": 1}, {"datei": "Images/nr6_2.png", "abstand": 3}, {"datei": "Images/nr6_3.png", "abstand": 3}, {"datei": "Images/nr6_4.png", "abstand": 3}, {"datei": "Images/nr6_5.png", "abstand": 0}, {"datei": "Images/nr6_6.png", "abstand": 0}, {"datei": "Images/nr6_7.png", "abstand": 0}, {"datei": "Images/nr6_8.png", "abstand": 0}, {"datei": "Images/nr6_9.png", "abstand": 0}, {"datei": "Images/nr6_10.png", "abstand": 2}]}]}</script>
@@ -1817,12 +1824,14 @@ body.stift-an .blatt-seitenende { display: block; }
     <button type="button" role="tab" aria-controls="folie-6" data-folie="5" title="Nr. 6">Nr. 6</button>
   </nav>
   <div class="folien-werkzeuge">
+    <!-- tafelbild-werkzeug: knoepfe (tafelbild erneuern ersetzt bis zur Ende-Marke) -->
     <div class="stift-gruppe">
       <div class="stift-palette" role="toolbar" aria-label="Stiftfarbe" hidden></div>
       <button type="button" class="folien-stift" title="Stift (S)" aria-label="Stift" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M16.5 3.5l4 4L8 20l-5 1 1-5z"/><path d="M14 6l4 4"/></g></svg></button>
     </div>
     <button type="button" class="folien-laser" title="Laserpointer (L)" aria-label="Laserpointer" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14.5 9.5 4 20"/><path d="M16.8 11.8 6.3 22.3"/><path d="M14.5 9.5l2.3 2.3"/><path d="M4 20l2.3 2.3"/><path d="M19 2.5v2M21.5 5h-2M16.3 2.8l1.2 1.2M21.2 7.7 20 6.5"/></g><circle cx="18.3" cy="6.2" r="2.1" fill="#ef4444"/></svg></button>
     <button type="button" class="folien-neu" title="Leere karierte Folie nach dieser einfügen (nur auf diesem Gerät)" aria-label="Leere Folie einfügen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    <!-- tafelbild-werkzeug: knoepfe ende -->
     <button type="button" class="folien-vollbild" title="Vollbild (F)" aria-label="Vollbild">⛶</button>
   </div>
 </header>
@@ -1917,6 +1926,7 @@ async (block, konfig) => {
 </section>
 </main>
 <script>
+/* == tafelbild-werkzeug: skripte (tafelbild erneuern ersetzt bis zur Ende-Marke) == */
 /* ===== Interaktives Tafelbild: Folien, Vollbild, Laserpointer, Schritt fuer Schritt (tafelbild.py) =====
    Laeuft vor den Widget-Skripten des Lehrbuchs; die Simulationen selbst baut optimierung.js aus der Vorlage. */
 
@@ -2072,8 +2082,22 @@ async (block, konfig) => {
     if (window.TafelStift && !window.TafelStift.an()) window.TafelStift.schalten(true);   // Laser an: wechselt zum Stift
     return f;
   }
+  /* Wirt-Vertrag fuer tinte/ (Stift, Laser, Blatt, Wischen, Handschrift; siehe tinte/README.md):
+     basis(f): Rahmen der Striche der Folie f in Client-px {links, oben, breite, hoehe}; ein Punkt ist
+       [(clientX - links) / breite, (clientY - oben) / hoehe], eine Strichbreite ist relativ zu breite. Hier der
+       Folienbereich; auf Blaettern um den Scrollversatz nach oben verschoben, damit die Schrift mit dem Papier wandert
+       (dieselben Koordinaten wie vor dem Vertrag: gemerkte Notizen bleiben gueltig).
+     cmBreite(f): so viele cm am Lineal ist der Rahmen breit (Folie: 32, ein Kaestchen der Blatt-Folien = 1 cm).
+     scroller(): die aktive Folie, wenn sie scrollt (Blatt), sonst null. */
+  const bereich = document.querySelector('main.folien');
+  function basis(f) {
+    const r = bereich.getBoundingClientRect(), blatt = f && f.classList.contains('folie-blatt');
+    return {links: r.left, oben: r.top - (blatt ? f.scrollTop : 0), breite: bereich.clientWidth || 1, hoehe: bereich.clientHeight || 1};
+  }
+  const scroller = () => (folien[aktuell] && folien[aktuell].classList.contains('folie-blatt') ? folien[aktuell] : null);
   window.TafelFolien = {zeige, einfuegen, aktuell: () => aktuell, folie: () => folien[aktuell], anzahl: () => folien.length,
-    folien: () => folien.slice(), titel: f => (reiter[folien.indexOf(f)] || {}).textContent};
+    folien: () => folien.slice(), titel: f => (reiter[folien.indexOf(f)] || {}).textContent,
+    basis, cmBreite: () => 32, scroller};
 
   reiter.forEach(r => r.addEventListener('click', () => zeige(reiter.indexOf(r))));
   const neuKnopf = document.querySelector('.folien-neu');
@@ -2376,8 +2400,9 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
 /* --- Stift wie in Goodnotes: auf die Folien schreiben. Eine Zeichenflaeche liegt ueber dem Folienbereich (Reiter
        und Werkzeuge bleiben bedienbar); solange der Stift an ist, faengt sie alle Klicks ab. Was geschrieben wurde,
        bleibt je Folie stehen (auch beim Folienwechsel und mit Stift aus), bis es geloescht wird. Koordinaten relativ
-       zur Folienflaeche, damit die Schrift beim Vollbild/Groessenwechsel mitwandert. Jede fertige Aenderung meldet das
-       Ereignis "tafel-schrift"; TafelSpeicher (unten) merkt sich die Schrift dann auf dem Geraet. --- */
+       zum Rahmen der Folie (TafelFolien.basis, siehe rahmen()), damit die Schrift beim Vollbild/Groessenwechsel
+       mitwandert. Jede fertige Aenderung meldet das Ereignis "tafel-schrift"; der Wirt merkt sich die Schrift dann
+       (Tafelbild: TafelSpeicher). --- */
 (function () {
   'use strict';
   const FARBEN = [['Schwarz', '#1b1f24'], ['Weiß', '#ffffff'], ['Blau', '#2563eb'], ['Rot', '#dc2626'],
@@ -2435,10 +2460,11 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     return `rgb(${k.map(c => Math.round(255 - MARKER_DECKUNG * (255 - c))).join(',')})`;
   };
   // Dicken: Stift = Linienbreite, Radierer = Radius, Marker = Linienbreite (= Durchmesser des Radierers),
-  // jeweils in px bei 1600 px Folienbreite (wachsen mit dem Fenster)
+  // jeweils in Einheiten: 1600 auf 32 cm am Lineal (Tafelbild: px bei 1600 px Folienbreite, wachsen mit dem Fenster)
   const DICKEN = {stift: [3, 5, 9], radierer: [8, 18, 36], marker: [16, 36, 72]};
   const dicke = {stift: 1, radierer: 1, marker: 1};   // gewaehlte Stufe je Werkzeug (0 duenn, 1 mittel, 2 dick)
-  let an = false, farbe = FARBEN[0][1], werkzeug = 'stift', strich = null, W = 1, H = 1, zeiger = null;
+  let an = false, farbe = FARBEN[0][1], werkzeug = 'stift', strich = null, zeiger = null;
+  let W = 1, H = 1;                          // Groesse der Zeichenflaechen = Folienbereich (px)
   let lasso = null;                          // {pfad: [[x, y] relativ], auswahl: Striche (null = wird noch gezogen), laenge}
   // Folien-Element -> Liste von Strichen {farbe, breite, pkte: [[x, y] relativ]}. Am Element, nicht an der Nummer:
   // eine eingefuegte tmp-Folie verschiebt die Nummern der Folien dahinter.
@@ -2561,28 +2587,29 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     mr = Math.max(1, r / 2);
     markerFlaeche.width = Math.round(W * mr); markerFlaeche.height = Math.round(H * mr);
     markerEbenen.forEach(markerGroesse);
-    bereich.style.setProperty('--cm', W * LINEAL_CM / 1600 + 'px');   // Kaestchen der Blatt-Folien = 1 cm am Lineal
+    bereich.style.setProperty('--cm', rahmen().cm + 'px');   // Kaestchen der Blatt-Folien = 1 cm am Lineal
     malen();
   }
-  function stil(ctx, s) {
+  function stil(ctx, s, R) {
     ctx.strokeStyle = ctx.fillStyle = s.marker ? markerFarbe(s.farbe) : s.farbe;
-    ctx.lineWidth = s.breite * W;
+    ctx.lineWidth = s.breite * R.w;
     if (s.farbe === '#ffffff' && !s.marker) { ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 2; } else ctx.shadowBlur = 0;
   }
-  function zeichne(s) {
-    const v = versatz(), p = v ? s.pkte.map(([x, y]) => [x, y - v]) : s.pkte;
+  function zeichne(s, R) {
+    const p = s.pkte;
     if (!p.length) return;
     const ctx = s.marker ? markerCtx(s.farbe) : flaeche.getContext('2d');
-    stil(ctx, s);
+    const X = x => R.x0 + x * R.w, Y = y => R.y0 + y * R.h;
+    stil(ctx, s, R);
     if (p.length === 1) {                    // Punkt
-      ctx.beginPath(); ctx.arc(p[0][0] * W, p[0][1] * H, ctx.lineWidth / 2, 0, Math.PI * 2); ctx.fill(); return;
+      ctx.beginPath(); ctx.arc(X(p[0][0]), Y(p[0][1]), ctx.lineWidth / 2, 0, Math.PI * 2); ctx.fill(); return;
     }
-    ctx.beginPath(); ctx.moveTo(p[0][0] * W, p[0][1] * H);
+    ctx.beginPath(); ctx.moveTo(X(p[0][0]), Y(p[0][1]));
     for (let i = 1; i < p.length - 1; i++) {
-      const mx = (p[i][0] + p[i + 1][0]) / 2 * W, my = (p[i][1] + p[i + 1][1]) / 2 * H;
-      ctx.quadraticCurveTo(p[i][0] * W, p[i][1] * H, mx, my);
+      const mx = X((p[i][0] + p[i + 1][0]) / 2), my = Y((p[i][1] + p[i + 1][1]) / 2);
+      ctx.quadraticCurveTo(X(p[i][0]), Y(p[i][1]), mx, my);
     }
-    const l = p[p.length - 1]; ctx.lineTo(l[0] * W, l[1] * H);
+    const l = p[p.length - 1]; ctx.lineTo(X(l[0]), Y(l[1]));
     ctx.stroke();
   }
   // Fluessig auf dem iPad: Ein Strich wird Stueck fuer Stueck gezeichnet, nie die ganze Ebene mit allen Strichen neu.
@@ -2593,11 +2620,11 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   // Weisser Stift: sein Schatten wuerde an jeder Naht grau, darum dort wie bisher die ganze Ebene neu.
   function weiter(s, ab, ende) {
     if (s.farbe === '#ffffff' && !s.marker) { malen('stift'); return; }
-    const v = versatz(), p = s.pkte, n = p.length, c = s.marker ? markerCtx(s.farbe) : ctx;
-    const punkt = i => [p[i][0] * W, (p[i][1] - v) * H];
-    const mitte = i => [(p[i][0] + p[i + 1][0]) / 2 * W, ((p[i][1] + p[i + 1][1]) / 2 - v) * H];
+    const R = rahmen(), p = s.pkte, n = p.length, c = s.marker ? markerCtx(s.farbe) : ctx;
+    const punkt = i => [R.x0 + p[i][0] * R.w, R.y0 + p[i][1] * R.h];
+    const mitte = i => [R.x0 + (p[i][0] + p[i + 1][0]) / 2 * R.w, R.y0 + (p[i][1] + p[i + 1][1]) / 2 * R.h];
     c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
-    stil(c, s);
+    stil(c, s, R);
     if (n === 1) {                           // Aufsetzen: Punkt (wie in zeichne)
       if (ende) { c.restore(); return; }     // nur getippt: der Punkt steht schon
       ab = 1; c.beginPath(); c.arc(...punkt(0), c.lineWidth / 2, 0, Math.PI * 2); c.fill();
@@ -2616,7 +2643,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
       const [x, y] = punkt(Math.max(i, 0));
       x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
     }
-    const rand = s.breite * W / 2 + 2;
+    const rand = s.breite * R.w / 2 + 2;
     const X0 = Math.max(0, Math.floor((x0 - rand) * mr)), Y0 = Math.max(0, Math.floor((y0 - rand) * mr));
     const X1 = Math.min(markerFlaeche.width, Math.ceil((x1 + rand) * mr)), Y1 = Math.min(markerFlaeche.height, Math.ceil((y1 + rand) * mr));
     mischen(X0, Y0, X1 - X0, Y1 - Y0);
@@ -2624,27 +2651,27 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   // Nur die Ebene neu zeichnen, die sich aendert: Beim Schreiben bleibt die Markerflaeche unberuehrt und umgekehrt
   // (ebene 'stift' oder 'marker'; ohne Angabe beide, z. B. nach Radieren, Rueckgaengig, Folienwechsel).
   function malen(ebene) {
-    const stift = ebene !== 'marker', marker = ebene !== 'stift';
+    const stift = ebene !== 'marker', marker = ebene !== 'stift', R = rahmen();
     if (!ebene) linealMalen();
     if (marker) {                            // Ebenen von Farben, die nicht mehr vorkommen, fallen weg (Speicher)
       const farben = new Set(striche().filter(s => s.marker).map(s => s.farbe));
       markerEbenen.forEach((c, f) => { if (farben.has(f)) c.clearRect(0, 0, W, H); else markerEbenen.delete(f); });
-      striche().forEach(s => { if (s.marker) zeichne(s); });
+      striche().forEach(s => { if (s.marker) zeichne(s, R); });
       mischen();
     }
     if (!stift) return;
     ctx.clearRect(0, 0, W, H);
     ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    const lassoPfad = () => { const v = versatz(); ctx.beginPath();
-      lasso.pfad.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x * W, (y - v) * H)); };
+    const lassoPfad = () => { ctx.beginPath();
+      lasso.pfad.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](R.x0 + x * R.w, R.y0 + y * R.h)); };
     if (an && lasso && lasso.auswahl) {       // fertiges Lasso leicht getoent, unter der Schrift
       lassoPfad(); ctx.fillStyle = 'rgba(15,61,74,.06)'; ctx.fill();
     }
-    striche().forEach(s => { if (!s.marker) zeichne(s); });
+    striche().forEach(s => { if (!s.marker) zeichne(s, R); });
     if (an && werkzeug === 'radierer' && zeiger) {          // Radierer-Kreis zeigt, wie viel er erwischt
       ctx.shadowBlur = 0; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
       ctx.strokeStyle = '#0f3d4a'; ctx.fillStyle = 'rgba(255,255,255,.35)';
-      ctx.beginPath(); ctx.arc(zeiger[0] * W, (zeiger[1] - versatz()) * H, radius(), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(R.x0 + zeiger[0] * R.w, R.y0 + zeiger[1] * R.h, radius(R), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
     if (an && lasso) {                       // Lasso gestrichelt; fertig: geschlossen (Endpunkt -> Startpunkt)
       lassoStil(ctx); lassoPfad();
@@ -2652,7 +2679,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
       ctx.stroke();
     }
     ctx.restore();
-    leisteSetzen();
+    leisteSetzen(R);
   }
 
   /* Lasso wie in Goodnotes: einkreisen (gestrichelt; setzt man vor dem Startpunkt ab, schliesst eine gerade Linie
@@ -2668,12 +2695,12 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     c.setLineDash([6, 5]); c.strokeStyle = '#0f3d4a';
   }
   function lassoWeiter(ab) {                 // nur die neuen Stuecke des Lassos; das Strichmuster setzt nahtlos fort
-    const p = lasso.pfad, v = versatz();
+    const p = lasso.pfad, R = rahmen();
     ctx.save(); lassoStil(ctx); ctx.lineDashOffset = lasso.laenge;
-    ctx.beginPath(); ctx.moveTo(p[ab][0] * W, (p[ab][1] - v) * H);
+    ctx.beginPath(); ctx.moveTo(R.x0 + p[ab][0] * R.w, R.y0 + p[ab][1] * R.h);
     for (let i = ab + 1; i < p.length; i++) {
-      ctx.lineTo(p[i][0] * W, (p[i][1] - v) * H);
-      lasso.laenge += Math.hypot((p[i][0] - p[i - 1][0]) * W, (p[i][1] - p[i - 1][1]) * H);
+      ctx.lineTo(R.x0 + p[i][0] * R.w, R.y0 + p[i][1] * R.h);
+      lasso.laenge += Math.hypot((p[i][0] - p[i - 1][0]) * R.w, (p[i][1] - p[i - 1][1]) * R.h);
     }
     ctx.stroke(); ctx.restore();
   }
@@ -2698,24 +2725,24 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     if (k(a, b, c) * k(a, b, d) < 0 && k(c, d, a) * k(c, d, b) < 0) return 0;
     return Math.min(abstandPS(a, c, d), abstandPS(b, c, d), abstandPS(c, a, b), abstandPS(d, a, b));
   }
-  function beruehrt(s, a, b, d) {                           // kommt die Strecke a-b (relativ) dem Strich s naeher als d px?
-    const P = q => [q[0] * W, q[1] * H], A = P(a), B = P(b), k = s.pkte;
+  function beruehrt(s, a, b, d, R) {                        // kommt die Strecke a-b (relativ) dem Strich s naeher als d px?
+    const P = q => [q[0] * R.w, q[1] * R.h], A = P(a), B = P(b), k = s.pkte;
     if (k.length === 1) return abstandPS(P(k[0]), A, B) < d;
     for (let i = 1; i < k.length; i++) if (abstandSS(P(k[i - 1]), P(k[i]), A, B) < d) return true;
     return false;
   }
-  function abtasten(s) {                                    // Punkte entlang des Strichs, hoechstens 5 px auseinander
+  function abtasten(s, R) {                                 // Punkte entlang des Strichs, hoechstens 5 px auseinander
     const k = s.pkte, aus = [k[0]];
     for (let i = 1; i < k.length; i++) {
-      const [x0, y0] = k[i - 1], [x1, y1] = k[i], n = Math.max(1, Math.ceil(Math.hypot((x1 - x0) * W, (y1 - y0) * H) / 5));
+      const [x0, y0] = k[i - 1], [x1, y1] = k[i], n = Math.max(1, Math.ceil(Math.hypot((x1 - x0) * R.w, (y1 - y0) * R.h) / 5));
       for (let j = 1; j <= n; j++) aus.push([x0 + (x1 - x0) * j / n, y0 + (y1 - y0) * j / n]);
     }
     return aus;
   }
   function auswaehlen() {                    // Lasso fertig gezogen: Striche waehlen; leere Auswahl = kein Lasso
-    const p = lasso.pfad;                    // mindestens die Haelfte der Laenge im Lasso (abgetastet, siehe oben)
+    const p = lasso.pfad, R = rahmen();      // mindestens die Haelfte der Laenge im Lasso (abgetastet, siehe oben)
     const auswahl = p.length < 3 ? [] : striche().filter(s => {
-      const k = abtasten(s);
+      const k = abtasten(s, R);
       return k.reduce((n, [x, y]) => n + innen(p, x, y), 0) * 2 >= k.length;
     });
     lasso = auswahl.length ? {...lasso, auswahl} : null;
@@ -2727,7 +2754,9 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   }
   function getroffen([x, y]) {               // in der Auswahl: im Lasso oder auf einem ausgewaehlten Strich
     if (!lasso || !lasso.auswahl) return false;
-    return innen(lasso.pfad, x, y) || lasso.auswahl.some(s => beruehrt(s, [x, y], [x, y], s.breite * W / 2 + 10));
+    if (innen(lasso.pfad, x, y)) return true;
+    const R = rahmen();
+    return lasso.auswahl.some(s => beruehrt(s, [x, y], [x, y], s.breite * R.w / 2 + 10, R));
   }
   function anfassen(p) {                     // Verschieben beginnt: Kopien statt der ausgewaehlten Striche
     const paare = lasso.auswahl.map(s => [s, {...s}]), kopie = new Map(paare);
@@ -2741,7 +2770,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
       marker.forEach(s => s.pkte.forEach(([x, y]) => {
         mbox[0] = Math.min(mbox[0], x); mbox[1] = Math.min(mbox[1], y); mbox[2] = Math.max(mbox[2], x); mbox[3] = Math.max(mbox[3], y);
       }));
-      mbox.rand = Math.max(...marker.map(s => s.breite)) * W / 2 + 2;
+      mbox.rand = Math.max(...marker.map(s => s.breite)) * rahmen().w / 2 + 2;
     }
     strich = {verschieben: true, start: p, dx: 0, dy: 0, vorher, paare, pfad: lasso.pfad, mbox};
   }
@@ -2752,20 +2781,20 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     s.paare.forEach(([o, k]) => { k.pkte = o.pkte.map(([px, py]) => [px + dx, py + dy]); });
     lasso.pfad = s.pfad.map(([px, py]) => [px + dx, py + dy]);
     if (s.mbox) {
-      const [x0, y0, x1, y1] = s.mbox, r = s.mbox.rand, v = versatz();
-      markerNeu((Math.min(adx, dx) + x0) * W - r, (Math.min(ady, dy) + y0 - v) * H - r,
-        (Math.max(adx, dx) + x1) * W + r, (Math.max(ady, dy) + y1 - v) * H + r);
+      const [x0, y0, x1, y1] = s.mbox, r = s.mbox.rand, R = rahmen();
+      markerNeu(R.x0 + (Math.min(adx, dx) + x0) * R.w - r, R.y0 + (Math.min(ady, dy) + y0) * R.h - r,
+        R.x0 + (Math.max(adx, dx) + x1) * R.w + r, R.y0 + (Math.max(ady, dy) + y1) * R.h + r, R);
     }
     malen('stift');
   }
-  function markerNeu(x0, y0, x1, y1) {       // Markerflaechen nur in diesem Rechteck (px der Folie) neu malen und mischen
+  function markerNeu(x0, y0, x1, y1, R) {    // Markerflaechen nur in diesem Rechteck (px der Flaeche) neu malen und mischen
     const X0 = Math.max(0, Math.floor(x0 * mr)), Y0 = Math.max(0, Math.floor(y0 * mr));   // aufs Pixelraster: keine Naehte
     const X1 = Math.min(markerFlaeche.width, Math.ceil(x1 * mr)), Y1 = Math.min(markerFlaeche.height, Math.ceil(y1 * mr));
     if (X1 <= X0 || Y1 <= Y0) return;
     const x = X0 / mr, y = Y0 / mr, w = (X1 - X0) / mr, h = (Y1 - Y0) / mr;
     markerEbenen.forEach((c, f) => {
       c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.clearRect(x, y, w, h);
-      striche().forEach(s => { if (s.marker && s.farbe === f) zeichne(s); });
+      striche().forEach(s => { if (s.marker && s.farbe === f) zeichne(s, R); });
       c.restore();
     });
     mischen(X0, Y0, X1 - X0, Y1 - Y0);
@@ -2825,7 +2854,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   bereich.append(leiste, farbFeld, dickeFeld, einfuegenKnopf);
   const DUPLIKAT_PX = 24;                    // Versatz der Kopie beim Duplizieren (px der Folie)
   let ablage = null;                         // ausgeschnitten: {striche, pfad (Lasso), box [x0, y0, x1, y1]} relativ
-  let einfuegenBei = null;                   // Stelle (relativ, mit versatz), an der "Einfügen" steht
+  let einfuegenBei = null;                   // Stelle (relativ zum Rahmen), an der "Einfügen" steht
   let einfuegenWeg = null;                   // der pointerdown, der "Einfügen" gerade geschlossen hat
   const farbKnopf = leiste.querySelector('.auswahl-farbe'), dickeKnopf = leiste.querySelector('.auswahl-dicke');
   const FELDER = {farbe: [farbFeld, farbKnopf], dicke: [dickeFeld, dickeKnopf]};   // Aktion -> [Feld, Knopf]
@@ -2872,7 +2901,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   function umfaerben(f) {
     aendern(s => (s.farbe !== f && !(s.marker && f === '#ffffff') ? {...s, farbe: f} : null));
   }
-  const dickeVon = (s, i) => DICKEN[s.marker ? 'marker' : 'stift'][i] / 1600;   // relativ, wie strich.breite
+  const dickeVon = (s, i) => DICKEN[s.marker ? 'marker' : 'stift'][i] / einheiten();   // relativ, wie strich.breite
   const stufe = s => [0, 1, 2].find(i => Math.abs(s.breite - dickeVon(s, i)) < 1e-6) ?? -1;
   function verdicken(i) {
     aendern(s => (stufe(s) !== i ? {...s, breite: dickeVon(s, i)} : null));
@@ -2918,16 +2947,17 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   }
   function duplizieren() {
     if (!lasso || !lasso.auswahl) return;
-    const dx = DUPLIKAT_PX / W, dy = DUPLIKAT_PX / H;
+    const R = rahmen(), dx = DUPLIKAT_PX / R.w, dy = DUPLIKAT_PX / R.h;
     hinzu(verschoben(lasso.auswahl, dx, dy), pfadVerschoben(lasso.pfad, dx, dy));
   }
-  function einfuegen(ziel) {                 // ziel: Mitte der Ablage dorthin (relativ, mit versatz); ohne: alte Stelle
+  function einfuegen(ziel) {                 // ziel: Mitte der Ablage dorthin (relativ zum Rahmen); ohne: alte Stelle
     if (!ablage) return;
-    const [x0, y0, x1, y1] = ablage.box, v = versatz();
+    const [x0, y0, x1, y1] = ablage.box, R = rahmen();
     let dx = ziel ? ziel[0] - (x0 + x1) / 2 : 0, dy = ziel ? ziel[1] - (y0 + y1) / 2 : 0;
-    if (ziel) {                              // im sichtbaren Teil der Folie halten (wenn es hineinpasst)
-      if (x1 - x0 <= 1) dx = Math.max(-x0, Math.min(1 - x1, dx));
-      if (y1 - y0 <= 1) dy = Math.max(v - y0, Math.min(v + 1 - y1, dy));
+    if (ziel) {                              // im Folienbereich halten (wenn es hineinpasst); relativ zum Rahmen:
+      const l = -R.x0 / R.w, o = -R.y0 / R.h, b = W / R.w, h = H / R.h;   // links, oben, Breite, Hoehe
+      if (x1 - x0 <= b) dx = Math.max(l - x0, Math.min(l + b - x1, dx));
+      if (y1 - y0 <= h) dy = Math.max(o - y0, Math.min(o + h - y1, dy));
     }
     hinzu(verschoben(ablage.striche, dx, dy), pfadVerschoben(ablage.pfad, dx, dy));
   }
@@ -2936,8 +2966,8 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   function einfuegenSetzen() {               // "Einfügen" mittig ueber der Stelle (kein Platz: darunter)
     if (!einfuegenBei || !an || werkzeug !== 'lasso' || !ablage) { if (einfuegenBei || !einfuegenKnopf.hidden) einfuegenZu(); return; }
     einfuegenKnopf.hidden = false;
-    const k = 1 / zoom(), a = sichtbar(), rand = 8 * k, v = versatz();
-    const x = einfuegenBei[0] * W, y = (einfuegenBei[1] - v) * H;
+    const k = 1 / zoom(), a = sichtbar(), rand = 8 * k, R = rahmen();
+    const x = R.x0 + einfuegenBei[0] * R.w, y = R.y0 + einfuegenBei[1] * R.h;
     einfuegenKnopf.style.transform = `scale(${k})`;
     const bw = einfuegenKnopf.offsetWidth * k, bh = einfuegenKnopf.offsetHeight * k;
     let top = y - 14 * k - bh;
@@ -2950,7 +2980,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     return {x0: Math.max(0, a.l - r.left), y0: Math.max(0, a.t - r.top),
       x1: Math.min(W, a.l + a.w - r.left), y1: Math.min(H, a.t + a.h - r.top)};
   }
-  function leisteSetzen() {                  // nach jedem Malen der Stiftflaeche, Zoomen und Verschieben
+  function leisteSetzen(R) {                 // nach jedem Malen der Stiftflaeche, Zoomen und Verschieben
     einfuegenSetzen();
     if (!an || !lasso || !lasso.auswahl || (strich && strich.verschieben)) {
       if (!leiste.hidden) { leiste.hidden = true; feldZu(); }
@@ -2975,11 +3005,13 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     dickeFeld.querySelectorAll('[data-dicke]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.dicke) === st)));
     leiste.hidden = false;
     // Rechteck um Lasso und ausgewaehlte Striche, px der Folienflaeche
-    const v = versatz(), box = [Infinity, Infinity, -Infinity, -Infinity];
-    const dazu = (x, y, r) => { box[0] = Math.min(box[0], x - r); box[1] = Math.min(box[1], y - r);
+    if (!R) R = rahmen();
+    const box = [Infinity, Infinity, -Infinity, -Infinity];
+    const dazu = (x, y, r) => { x = R.x0 + x * R.w; y = R.y0 + y * R.h;
+      box[0] = Math.min(box[0], x - r); box[1] = Math.min(box[1], y - r);
       box[2] = Math.max(box[2], x + r); box[3] = Math.max(box[3], y + r); };
-    lasso.pfad.forEach(([x, y]) => dazu(x * W, (y - v) * H, 0));
-    lasso.auswahl.forEach(s => s.pkte.forEach(([x, y]) => dazu(x * W, (y - v) * H, s.breite * W / 2)));
+    lasso.pfad.forEach(([x, y]) => dazu(x, y, 0));
+    lasso.auswahl.forEach(s => s.pkte.forEach(([x, y]) => dazu(x, y, s.breite * R.w / 2)));
     const k = 1 / zoom(), a = sichtbar(), rand = 12 * k;
     leiste.style.transform = farbFeld.style.transform = dickeFeld.style.transform = `scale(${k})`;
     const lw = leiste.offsetWidth * k, lh = leiste.offsetHeight * k;
@@ -3031,16 +3063,17 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   }
   window.TafelStift = {schalten, an: () => an, malen: () => malen(), striche: () => striche().length, rueckgaengig, wiederholen,
     werkzeug: () => werkzeug, auswahl: () => (lasso && lasso.auswahl ? lasso.auswahl.length : 0),
-    breite: () => striche().length ? striche()[striche().length - 1].breite * 1600 : null,
-    breiten: () => striche().map(s => Math.round(s.breite * 16e4) / 100),   // fuer Tests: alle Striche, px bei 1600
-    // fuer Tests: Punkte des letzten Strichs in px der Folie
-    punkte: () => striche().length ? striche()[striche().length - 1].pkte.map(([x, y]) => [x * W, y * H]) : null,
+    breite: () => striche().length ? striche()[striche().length - 1].breite * einheiten() : null,
+    breiten: () => striche().map(s => Math.round(s.breite * einheiten() * 100) / 100),   // fuer Tests: alle Striche, px bei 1600
+    // fuer Tests: Punkte des letzten Strichs in px der Folie (relativ mal Rahmengroesse)
+    punkte: () => { const R = rahmen(); return striche().length ? striche()[striche().length - 1].pkte.map(([x, y]) => [x * R.w, y * R.h]) : null; },
     // fuer Tests: Lineal der aktuellen Folie (x, y: Mitte des Bands in px wie getBoundingClientRect; winkel 0-180 Grad;
     // anker: Kante, die beim Zoomen liegen bleibt; dicke und cm in px der Seite); mit Angaben setzen (fehlende bleiben)
     lineal(neu) {
       const r = flaeche.getBoundingClientRect();
       if (neu) {
-        const z = lineal() || (lineale.set(folie(), {an: false, x: .5, y: .5 + versatz(), winkel: 0, anker: 0}), lineal());
+        const R = rahmen(), z = lineal() || (lineale.set(folie(), {an: false, x: (W / 2 - R.x0) / R.w, y: (H / 2 - R.y0) / R.h,
+          winkel: 0, anker: 0}), lineal());
         const m = linealMitte(z);
         if ('an' in neu) z.an = neu.an;
         if ('winkel' in neu) z.winkel = neu.winkel;
@@ -3050,27 +3083,35 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
       }
       const z = lineal(), m = z && linealMitte(z);
       return {an: Boolean(z && z.an), sichtbar: Boolean(linealLage()), x: z ? r.left + m.cx : null, y: z ? r.top + m.cy : null,
-        winkel: z ? grad(z.winkel) : null, anker: z ? z.anker || 0 : null, dicke: LINEAL_PX / zoom(), cm: LINEAL_CM * W / 1600};
+        winkel: z ? grad(z.winkel) : null, anker: z ? z.anker || 0 : null, dicke: LINEAL_PX / zoom(), cm: rahmen().cm};
     },
     // fuer TafelSpeicher: alle Folien mit Schrift [[Folien-Element, Striche]] bzw. gemerkte Schrift vor die Folie legen
     alle: () => [...seiten].filter(([, l]) => l.length), markerFarbe,
-    laden(f, liste) { seiten.set(f, liste.concat(seiten.get(f) || [])); if (f === folie()) malen(); }};
+    laden(f, liste) { seiten.set(f, liste.concat(seiten.get(f) || [])); if (f === folie()) malen(); },
+    // Seite verschwindet (myNotes: Dokument geschlossen): Striche, Verlauf und Lineal vergessen
+    entfernen(f) { seiten.delete(f); verlaeufe.delete(f); lineale.delete(f); if (f === folie()) malen(); }};
 
-  // Blatt-Folien scrollen nach unten (bis 3 x): Striche liegen in Inhaltskoordinaten (y plus Scrollversatz in H),
-  // damit sie mit dem karierten Papier wandern.
-  const versatz = () => { const f = document.querySelector('.folie.aktiv'); return f && f.classList.contains('folie-blatt') ? f.scrollTop / H : 0; };
-  const pos = e => { const r = flaeche.getBoundingClientRect();
-    return [(e.clientX - r.left) / (r.width || W), (e.clientY - r.top) / (r.height || H) + versatz()]; };
+  /* Rahmen der aktuellen Folie (Wirt-Vertrag TafelFolien.basis, siehe tinte/README.md), umgerechnet in px der
+     Zeichenflaechen: Ein Punkt [x, y] (relativ) liegt bei [x0 + x * w, y0 + y * h], eine Strichbreite b ist b * w px.
+     Tafelbild: der Folienbereich; auf Blatt-Folien (scrollen nach unten, bis 3 x) um den Scrollversatz verschoben,
+     damit die Schrift mit dem karierten Papier wandert. myNotes: die PDF-Seite. bl, bo: Ursprung in Client-px.
+     cm: px je cm am Lineal; e: px je Einheit der DICKEN (1600 Einheiten auf 32 cm, siehe LINEAL_CM). */
+  const einheiten = () => LINEAL_CM * window.TafelFolien.cmBreite(folie());   // Einheiten der DICKEN auf Rahmenbreite
+  function rahmen() {
+    const b = window.TafelFolien.basis(folie()), r = bereich.getBoundingClientRect(), w = b.breite || 1;
+    const cm = w / window.TafelFolien.cmBreite(folie());
+    return {x0: b.links - r.left, y0: b.oben - r.top, w, h: b.hoehe || 1, bl: b.links, bo: b.oben, cm, e: cm / LINEAL_CM};
+  }
+  const pos = (e, R = rahmen()) => [(e.clientX - R.bl) / R.w, (e.clientY - R.bo) / R.h];
   document.addEventListener('scroll', e => {               // auch auf tmp-Folien (scroll steigt nicht auf: capture)
-    const f = e.target;
-    if (f instanceof Element && f.classList.contains('folie-blatt') && f.classList.contains('aktiv')) malen();
+    if (e.target === window.TafelFolien.scroller()) malen();
   }, true);
-  const radius = () => DICKEN.radierer[dicke.radierer] * W / 1600;
-  function radieren(e) {                    // der Weg des Radierers seit der letzten Meldung (strich.zuletzt) wischt
-    const p = pos(e), vor = strich.zuletzt || p, r = radius();
+  const radius = R => DICKEN.radierer[dicke.radierer] * R.e;
+  function radieren(e, R = rahmen()) {      // der Weg des Radierers seit der letzten Meldung (strich.zuletzt) wischt
+    const p = pos(e, R), vor = strich.zuletzt || p, r = radius(R);
     strich.zuletzt = p;
     const liste = striche(), vorher = liste.length;
-    const rest = setzen(liste.filter(s => !beruehrt(s, vor, p, r + s.breite * W / 2)));
+    const rest = setzen(liste.filter(s => !beruehrt(s, vor, p, r + s.breite * R.w / 2, R)));
     if (rest.length !== vorher) malen();
   }
   /* Gerade Linie wie in Goodnotes: Bleibt der Stift am Ende eines Strichs liegen (GERADE_MS, dabei hoechstens RUHE_PX
@@ -3104,18 +3145,19 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     document.createElement('div'), {style: 'position:fixed;left:8px;bottom:8px;z-index:9999;pointer-events:none;' +
       'background:rgba(0,0,0,.78);color:#fff;font:12px/1.4 ui-monospace,monospace;padding:6px 8px;border-radius:6px;white-space:pre'}));
   function ruhen(s) {                                      // nach jeder Bewegung des Strichs s
-    const p = s.pkte[s.pkte.length - 1];
-    if (ruhe && Math.hypot((p[0] - ruhe.pkt[0]) * W, (p[1] - ruhe.pkt[1]) * H) <= RUHE_PX) return;   // zittert nur
+    const p = s.pkte[s.pkte.length - 1], R = rahmen();
+    if (ruhe && Math.hypot((p[0] - ruhe.pkt[0]) * R.w, (p[1] - ruhe.pkt[1]) * R.h) <= RUHE_PX) return;   // zittert nur
     ruhig();
     ruhe = {pkt: p, seit: performance.now(), timer: setTimeout(() => { if (strich === s) begradigen(s); }, GERADE_MS)};
   }
   function ruhig() { if (ruhe) clearTimeout(ruhe.timer); ruhe = null; }
   function ecke(p, s, ausser) {                            // naechstes Ende einer anderen geraden Linie (oder null)
     let beste = null, d0 = ECKE_PX;
+    const R = rahmen();
     striche().forEach(o => {
       if (o === s || o.pkte.length !== 2 || !o.marker !== !s.marker) return;
       o.pkte.forEach(q => {
-        const d = Math.hypot((q[0] - p[0]) * W, (q[1] - p[1]) * H);
+        const d = Math.hypot((q[0] - p[0]) * R.w, (q[1] - p[1]) * R.h);
         if (d <= d0 && !(ausser && q[0] === ausser[0] && q[1] === ausser[1])) { d0 = d; beste = q; }
       });
     });
@@ -3124,20 +3166,20 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   function einrasten(s, a, e, px) {                        // Endpunkt e der Linie ab a: Ecke, waagrecht, senkrecht, frei
     const q = ecke(e, s, a);
     if (q) { rast = 'Ecke'; return q; }
-    const dx = (e[0] - a[0]) * W, dy = (e[1] - a[1]) * H;
+    const R = rahmen(), dx = (e[0] - a[0]) * R.w, dy = (e[1] - a[1]) * R.h;
     const tol = Math.min(px, Math.hypot(dx, dy) * Math.sin(RASTER_GRAD * Math.PI / 180));
     if (Math.abs(dy) <= tol && Math.abs(dy) <= Math.abs(dx)) { rast = 'waagrecht'; return [e[0], a[1]]; }
     if (Math.abs(dx) <= tol) { rast = 'senkrecht'; return [a[0], e[1]]; }
     rast = 'frei'; return [e[0], e[1]];
   }
   function begradigen(s) {
-    const p = s.pkte, a = p[0], e = p[p.length - 1];
-    const lx = (e[0] - a[0]) * W, ly = (e[1] - a[1]) * H, l = Math.hypot(lx, ly);
-    if (l < 30 * W / 1600) { pruefung = `zu kurz (${l.toFixed(0)} px)`; return; }   // Punkt oder kurzes Haekchen
+    const p = s.pkte, a = p[0], e = p[p.length - 1], R = rahmen();
+    const lx = (e[0] - a[0]) * R.w, ly = (e[1] - a[1]) * R.h, l = Math.hypot(lx, ly);
+    if (l < 30 * R.e) { pruefung = `zu kurz (${l.toFixed(0)} px)`; return; }   // Punkt oder kurzes Haekchen
     // Abstand quer zur Linie; Rueckweg: wie weit der Stift entlang der Linie hinter seinen weitesten Punkt zurueckging
     let abstand = 0, rueck = 0, weitest = 0;
     for (let i = 1; i < p.length; i++) {
-      const dx = (p[i][0] - a[0]) * W, dy = (p[i][1] - a[1]) * H;
+      const dx = (p[i][0] - a[0]) * R.w, dy = (p[i][1] - a[1]) * R.h;
       abstand = Math.max(abstand, Math.abs(lx * dy - ly * dx) / l);
       const t = (lx * dx + ly * dy) / l;
       weitest = Math.max(weitest, t); rueck = Math.max(rueck, weitest - t);
@@ -3162,16 +3204,17 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     alt.concat(s.pkte).forEach(([x, y]) => {
       x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
     });
-    const v = versatz(), r = s.breite * W / 2 + 2;
-    markerNeu(x0 * W - r, (y0 - v) * H - r, x1 * W + r, (y1 - v) * H + r);
+    const R = rahmen(), r = s.breite * R.w / 2 + 2;
+    markerNeu(R.x0 + x0 * R.w - r, R.y0 + y0 * R.h - r, R.x0 + x1 * R.w + r, R.y0 + y1 * R.h + r, R);
   }
   /* Lineal wie in Goodnotes: ein durchscheinendes Band (laenger als die Folie), Strichskala an beiden Kanten (mm, 5 mm,
      cm), cm-Zahlen von der 0 in der Mitte aus, dort ein Kreis mit dem Winkel (ganzzahlig, 0-180 Grad, gegen den
      Uhrzeigersinn, kein Einrasten). Knopf in der Leiste schaltet es je Folie an/aus.
-     Massstab: 1 cm = LINEAL_CM Einheiten der 1600 breiten Folie (wie DICKEN), die Folie ist also 32 cm breit und eine
-     Strecke misst auf iPad, Beamer und im PDF gleich viel; beim Hineinzoomen waechst die Skala mit. Das Band bleibt auf
+     Massstab: 1 cm = LINEAL_CM Einheiten der DICKEN; wie viele cm der Rahmen breit ist, sagt der Wirt (cmBreite:
+     Tafelbild 32, also 1600 Einheiten; myNotes die echte Seitenbreite). Eine Strecke misst auf iPad, Beamer und im PDF
+     gleich viel; beim Hineinzoomen waechst die Skala mit. Das Band bleibt auf
      dem Bildschirm LINEAL_PX dick (wie in Goodnotes), darum ist alles Uebrige in Bildschirm-px / zoom().
-     Je Folie (Map am Folien-Element wie seiten): an/aus, Mitte (relativ wie die Striche, mit Scrollversatz) und Winkel.
+     Je Folie (Map am Folien-Element wie seiten): an/aus, Mitte (relativ zum Rahmen wie die Striche) und Winkel.
      Stift aus: unsichtbar und ohne Wirkung. Nicht im TafelSpeicher (dessen Format teilt sich mit offline.js) und nicht
      im PDF.
      Finger (iPad): Beginnt der erste Finger auf dem Band, gehoert die Geste dem Lineal (touchstart/touchmove mit
@@ -3197,11 +3240,13 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   const grad = w => Math.round(((w % 180) + 180) % 180) % 180;
   function linealMitte(z) {                                // Mitte des Bands in px der Flaeche und halbe Dicke
     const a = z.winkel * Math.PI / 180, n = [Math.sin(a), Math.cos(a)], h = LINEAL_PX / 2 / zoom(), k = z.anker || 0;
-    return {cx: z.x * W - n[0] * k * h, cy: (z.y - versatz()) * H - n[1] * k * h, n, h};
+    const R = rahmen();
+    return {cx: R.x0 + z.x * R.w - n[0] * k * h, cy: R.y0 + z.y * R.h - n[1] * k * h, n, h};
   }
   function mitteSetzen(z, cx, cy) {                        // Mitte in px der Flaeche -> Ankerpunkt (Anker-Kante bleibt)
     const a = z.winkel * Math.PI / 180, n = [Math.sin(a), Math.cos(a)], h = LINEAL_PX / 2 / zoom(), k = z.anker || 0;
-    z.x = (cx + n[0] * k * h) / W; z.y = (cy + n[1] * k * h) / H + versatz();
+    const R = rahmen();
+    z.x = (cx + n[0] * k * h - R.x0) / R.w; z.y = (cy + n[1] * k * h - R.y0) / R.h;
   }
   function linealLage() {                                  // sichtbares Lineal der Folie in px der Flaeche, sonst null
     const z = lineal();
@@ -3226,7 +3271,8 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
       const r = flaeche.getBoundingClientRect();
       const a = ausschnitt(), mx = a.l + a.w / 2, my = a.t + a.h / 2;
       const x = Math.min(W, Math.max(0, (mx - r.left) * W / (r.width || W))), y = Math.min(H, Math.max(0, (my - r.top) * H / (r.height || H)));
-      lineale.set(folie(), {an: true, x: x / W, y: y / H + versatz(), winkel: 0, anker: 0});
+      const R = rahmen();
+      lineale.set(folie(), {an: true, x: (x - R.x0) / R.w, y: (y - R.y0) / R.h, winkel: 0, anker: 0});
     }
     linealMalen();
   }
@@ -3248,7 +3294,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     st.left = x0 + 'px'; st.top = y0 + 'px'; st.width = fw + 'px'; st.height = fh + 'px';
     if (linealFlaeche.width !== bw || linealFlaeche.height !== bh) { linealFlaeche.width = bw; linealFlaeche.height = bh; }
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, bw, bh);
-    const w = lineal().winkel, px = 1 / zoom(), h = g.h, cm = LINEAL_CM * W / 1600, mm = cm / 10;
+    const w = lineal().winkel, px = 1 / zoom(), h = g.h, cm = rahmen().cm, mm = cm / 10;
     let d = ((w % 180) + 180) % 180;                       // gezeichnet zwischen -90 und 90 Grad: Zahlen nie kopfueber
     if (d > 90) d -= 180;
     const b = d * Math.PI / 180, ux = Math.cos(b), uy = -Math.sin(b), sx = bw / fw, sy = bh / fh;
@@ -3274,15 +3320,17 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     c.fillStyle = '#1b1f24'; c.font = `600 ${13 * px}px system-ui, sans-serif`; c.fillText(grad(w) + '°', 0, .5 * px);
   }
   // Zeichnen am Lineal: Kante (relativ, schon um die halbe Strichbreite nach aussen versetzt) und Projektionen darauf
-  const projektion = (l, p) => (p[0] - l.o[0]) * W * l.u[0] + (p[1] - l.o[1]) * H * l.u[1];
-  const punktAuf = (l, t) => [l.o[0] + l.u[0] * t / W, l.o[1] + l.u[1] * t / H];
+  // (l.w, l.h: Rahmengroesse beim Ansetzen; u ist eine Richtung in px)
+  const projektion = (l, p) => (p[0] - l.o[0]) * l.w * l.u[0] + (p[1] - l.o[1]) * l.h * l.u[1];
+  const punktAuf = (l, t) => [l.o[0] + l.u[0] * t / l.w, l.o[1] + l.u[1] * t / l.h];
   function amLineal(g, s, p) {                             // setzt s im Fangbereich an? -> Zustand fuer linie, sonst null
-    const v = versatz(), q = quer(g, p[0] * W, (p[1] - v) * H);
+    const R = rahmen(), q = quer(g, R.x0 + p[0] * R.w, R.y0 + p[1] * R.h);
     if (Math.abs(q) > g.h + LINEAL_FANG / zoom()) return null;
-    const k = q < 0 ? -1 : 1, d = k * (g.h + s.breite * W / 2);
+    const k = q < 0 ? -1 : 1, d = k * (g.h + s.breite * R.w / 2);
     const z = lineal();
     if (z.anker !== k) { z.anker = k; mitteSetzen(z, g.cx, g.cy); }   // diese Kante bleibt beim Zoomen liegen
-    const l = {s, o: [(g.cx + g.n[0] * d) / W, (g.cy + g.n[1] * d) / H + v], u: g.u, kante: k, winkel: grad(lineal().winkel)};
+    const l = {s, o: [(g.cx + g.n[0] * d - R.x0) / R.w, (g.cy + g.n[1] * d - R.y0) / R.h], w: R.w, h: R.h, u: g.u, kante: k,
+      winkel: grad(lineal().winkel)};
     l.t0 = l.t1 = projektion(l, p);
     s.pkte = [punktAuf(l, l.t0)];
     return l;
@@ -3379,10 +3427,11 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
       zeiger = pos(e); radieren(e); malen(); return;
     }
     pruefung = '';
-    strich = werkzeug === 'marker' ? {farbe, marker: true, breite: DICKEN.marker[dicke.marker] / 1600, pkte: [pos(e)]}
-      : {farbe, breite: DICKEN.stift[dicke.stift] / 1600, pkte: [pos(e)]};
+    const p0 = pos(e), u = einheiten();
+    strich = werkzeug === 'marker' ? {farbe, marker: true, breite: DICKEN.marker[dicke.marker] / u, pkte: [p0]}
+      : {farbe, breite: DICKEN.stift[dicke.stift] / u, pkte: [p0]};
     const g = linealLage();
-    linie = g && amLineal(g, strich, pos(e));              // im Fangbereich: der Strich laeuft an der Kante
+    linie = g && amLineal(g, strich, p0);                  // im Fangbereich: der Strich laeuft an der Kante
     merken(striche().slice());
     striche().push(strich);
     weiter(strich, 0);
@@ -3393,29 +3442,29 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     if (an && werkzeug === 'lasso' && !strich && lasso && lasso.auswahl && e.pointerType === 'mouse')
       flaeche.classList.toggle('verschiebbar', getroffen(pos(e)));   // Maus: Zeiger zeigt, wo man anfassen kann
     if (!strich) return;
-    const liste = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
-    if (strich.verschieben) { verschieben(pos(e)); return; }
+    const liste = e.getCoalescedEvents ? e.getCoalescedEvents() : [], R = rahmen();
+    if (strich.verschieben) { verschieben(pos(e, R)); return; }
     if (strich.lasso) {
       const ab = lasso.pfad.length - 1;
-      (liste.length ? liste : [e]).forEach(c => lasso.pfad.push(pos(c)));
+      (liste.length ? liste : [e]).forEach(c => lasso.pfad.push(pos(c, R)));
       lassoWeiter(ab); return;
     }
-    if (strich.radierer) { (liste.length ? liste : [e]).forEach(radieren); malen(); return; }
+    if (strich.radierer) { (liste.length ? liste : [e]).forEach(c => radieren(c, R)); malen(); return; }
     if (linie && linie.s === strich) {       // am Lineal: alle Projektionen auf die Kante, die Linie reicht ueber alle
       (liste.length ? liste : [e]).forEach(c => {
-        const t = projektion(linie, pos(c));
+        const t = projektion(linie, pos(c, R));
         linie.t0 = Math.min(linie.t0, t); linie.t1 = Math.max(linie.t1, t);
       });
       if (linie.t1 - linie.t0 >= .5) linieSetzen(strich, [punktAuf(linie, linie.t0), punktAuf(linie, linie.t1)]);
       return;
     }
     if (gerade === strich) {                 // gerade Linie: Stift zieht das Ende (erst, wenn er sich wirklich bewegt)
-      const p = pos(e);
-      if (geradeAb && Math.hypot((p[0] - geradeAb[0]) * W, (p[1] - geradeAb[1]) * H) <= RUHE_PX) return;
+      const p = pos(e, R);
+      if (geradeAb && Math.hypot((p[0] - geradeAb[0]) * R.w, (p[1] - geradeAb[1]) * R.h) <= RUHE_PX) return;
       geradeAb = null; linieZiehen(strich, p, RASTER_PX_ZIEHEN); return;
     }
     const ab = strich.pkte.length - 1;
-    (liste.length ? liste : [e]).forEach(c => strich.pkte.push(pos(c)));
+    (liste.length ? liste : [e]).forEach(c => strich.pkte.push(pos(c, R)));
     weiter(strich, ab);
     ruhen(strich);
   });
@@ -3428,7 +3477,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     }
     if (e.pointerType === 'pen') stiftUnten = false;
     if (strich && strich.lasso) {            // setzt man vor dem Startpunkt ab, schliesst sich das Lasso von selbst
-      const p = lasso.pfad, getippt = p.every(([x, y]) => Math.hypot((x - p[0][0]) * W, (y - p[0][1]) * H) < 8);
+      const p = lasso.pfad, R = rahmen(), getippt = p.every(([x, y]) => Math.hypot((x - p[0][0]) * R.w, (y - p[0][1]) * R.h) < 8);
       auswaehlen();
       if (getippt && strich.einfuegen && ablage) einfuegenZeigen(p[0]);
     }
@@ -3574,19 +3623,23 @@ document.querySelectorAll('.blatt-texte').forEach(box => {
 /* --- Blatt-Folien (kariert/liniert/leer): nach unten scrollen bis zur dreifachen Hoehe (CSS: .blatt height 300 %).
        Die Scrollleiste erscheint erst, wenn gescrollt ist (Klasse "gescrollt"). Mausrad/Trackpad und Finger scrollen
        auch, wenn Stift oder Laser an sind (deren Flaechen liegen ueber der Folie); Pencil und Maus schreiben weiter.
-       Beim Groessenaendern bleibt der Versatz im Verhaeltnis zur Fensterhoehe gleich (Striche bleiben am Inhalt).
+       Beim Groessenaendern bleibt der Versatz im Verhaeltnis zur Rahmenhoehe (TafelFolien.basis) gleich: Die Striche
+       bleiben am Inhalt (Tafelbild: Hoehe des Folienbereichs; myNotes: Hoehe der Seite).
        Immer aktiv und ohne feste Liste: Auch ein Tafelbild ohne Blatt bekommt per Plus-Knopf tmp-Blaetter. --- */
 (function () {
   'use strict';
-  const aktivesBlatt = () => document.querySelector('.folie-blatt.aktiv');
+  const aktivesBlatt = () => window.TafelFolien.scroller();
+  const hoehe = f => (f.clientHeight ? window.TafelFolien.basis(f).hoehe : 0);   // 0: Blatt nicht zu sehen
   document.addEventListener('scroll', e => {            // scroll steigt nicht auf: capture, gilt auch fuer neue Blaetter
     const f = e.target;
     if (!(f instanceof Element) || !f.classList.contains('folie-blatt')) return;
     f.classList.toggle('gescrollt', f.scrollTop > 0);
-    if (f.clientHeight) f._anteil = f.scrollTop / f.clientHeight;
+    const h = hoehe(f);
+    if (h) f._anteil = f.scrollTop / h;
   }, true);
   addEventListener('resize', () => document.querySelectorAll('.folie-blatt').forEach(f => {
-    if (f._anteil && f.clientHeight) f.scrollTop = f._anteil * f.clientHeight;
+    const h = f._anteil && hoehe(f);
+    if (h) f.scrollTop = f._anteil * h;
   }));
   // Mausrad ueber Stift- oder Laserflaeche an die Folie weitergeben (Strg+Rad = Zoomen bleibt beim Browser)
   const rad = e => {
@@ -3901,47 +3954,18 @@ window.TafelSpeicher = (function () {
   };
 }());
 
-/* --- PDF-Export (TafelExport). Knopf rechts neben Plus (von hier eingesetzt, damit veroeffentlichte Tafelbilder ihn
-       schon durch das Austauschen von folien.js bekommen). Dialog: "Alle Folien" oder "Nur diese Folie", dann
-       "Teilen ..." (iPad: Teilen-Menue mit "In Dateien sichern", Nextcloud, AirDrop ...), am Rechner "Speichern ..."
-       (Speicherort waehlen) oder Herunterladen. Zwei Tipps, weil Safari das Teilen-Menue nur direkt nach einem Tipp
-       oeffnet - das Erzeugen dauert zu lange dafuer.
-       Je Folie eine Seite, nur der Folienbereich (nie die Kopfzeile), im Seitenverhaeltnis des Bildschirms (1 px = 0,75 pt):
-       - Bild: die Folie in ihrem jetzigen Zustand (auch Simulationen), ueber SVG-foreignObject gerendert (Kopie der
-         Folie mit allen Stylesheets der Seite in einem fensterGROSSEN Bild, damit vw/vh stimmen; dann der Folienbereich
-         ausgeschnitten). Textmarker werden wie am Bildschirm hineingemischt (multiply je Farbe). JPEG, ~2-fach.
-       - Stiftschrift als Vektor (Kurven wie in zeichne), bleibt beim Zoomen scharf.
-       - Unsichtbare Textebene (wie OCR-PDFs): jedes Wort der Folie an seiner Stelle, Schrift "GlyphLessFont" ohne
-         sichtbare Zeichen (CID = UTF-16, ToUnicode identisch), Breite per Tz auf die Wortbreite gestreckt - Suchen,
-         Markieren und Kopieren funktionieren.
-       Blatt-Folien (kariert/liniert, auch tmp) werden in bis zu 3 Seiten je eine Bildschirmhoehe geteilt; leere Seiten
-       am Ende fallen weg. Beim Schreiben (Stift an) zeigen Marken am Rand, wo die naechste Seite beginnt (.blatt-seitenende,
-       top: 100 %/200 % der Folie = dieselbe Einheit wie die Stiftschrift). --- */
-window.TafelExport = (function () {
+/* --- Export-Dialog (TafelDialog): Knopf rechts neben Plus (von hier eingesetzt, damit veroeffentlichte Tafelbilder ihn
+       schon durch das Austauschen der Skripte bekommen), Dialog darunter, Schleier ueber den Seiten waehrend des
+       Erstellens, Weitergabe der fertigen Datei. Was es zu exportieren gibt, meldet der Wirt an (anmelden):
+       knoepfe() -> [[umfang, Beschriftung als HTML]] (Tafelbild: "Alle Folien", "Nur diese Folie") und
+       erstellen(umfang) -> File. Danach "Teilen ..." (iPad: Teilen-Menue mit "In Dateien sichern", Nextcloud,
+       AirDrop ...), am Rechner "Speichern ..." (Speicherort waehlen) oder Herunterladen. Zwei Tipps, weil Safari das
+       Teilen-Menue nur direkt nach einem Tipp oeffnet - das Erzeugen dauert zu lange dafuer.
+       TafelSchrift haengt seine Zeile an die Wahl und richtet sich im Dialog ein (zeigeDialog, wahl). --- */
+window.TafelDialog = (function () {
   'use strict';
-  const F = window.TafelFolien, S = window.TafelStift;
   const plus = document.querySelector('.folien-neu'), bereich = document.querySelector('main.folien');
-  if (!F || !S || !plus || !bereich) return null;
-  const PT = .75, SEITEN_MAX = 3, PIXEL_MAX = 8e6, JPEG = .88;
-  // GlyphLessFont: TrueType mit einer leeren Glyphe (Breite 500/1000), erzeugt mit fontTools (FontBuilder)
-  const SCHRIFT = 'AAEAAAAKAIAAAwAgT1MvMkUAQ7AAAAEoAAAAYGNtYXAADABzAAABkAAAADRnbHlmAAAAAAAAAcwAAAABaGVhZC2HeZYAAACsAAAANmhoZWEDIgEuAAAA5AAAACRobXR4AfQAAAAAAYgAAAAGbG9jYQAAAAAAAAHEAAAABm1heHAAAwACAAABCAAAACBuYW1lGZ8ZNAAAAdAAAABycG9zdGZrdmwAAAJEAAAAKwABAAAAAQAAtin/5V8PPPUAAwPoAAAAAOc4nFsAAAAA5zicWwAAAAAAAAAAAAAAAwACAAAAAAAAAAEAAAMg/zgAAAH0AAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAEAAAACAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwH0AZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAPz8/PwAAACAAIAMg/zgAAAMgAMgAAAAAAAAAAAAAAAAAAAAgAAAB9AAAAAAAAAAAAAIAAAADAAAAFAADAAEAAAAUAAQAIAAAAAQABAABAAAAIP//AAAAIP///+EAAQAAAAAAAAAAAAAAAAAAAAAAAAAEADYAAQAAAAAAAQANAAAAAQAAAAAAAgAHAA0AAwABBAkAAQAaABQAAwABBAkAAgAOAC5HbHlwaExlc3NGb250UmVndWxhcgBHAGwAeQBwAGgATABlAHMAcwBGAG8AbgB0AFIAZQBnAHUAbABhAHIAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAECBGxlZXIA';
-
-  /* Seitenenden auf Blaettern: Marken am linken und rechten Rand, nur bei Stift an (CSS: body.stift-an) */
-  function marken() {
-    document.querySelectorAll('.folie-blatt').forEach(f => {
-      if (f.querySelector(':scope > .blatt-seitenende')) return;
-      for (let k = 1; k < SEITEN_MAX; k++) {
-        const m = document.createElement('div');
-        m.className = 'blatt-seitenende'; m.style.top = k * 100 + '%'; m.setAttribute('aria-hidden', 'true');
-        m.innerHTML = `<span>PDF-Seite ${k + 1}</span>`;
-        f.appendChild(m);
-      }
-    });
-  }
-  marken();
-  document.addEventListener('tafel-folie', marken);      // auch neue tmp-Folien
-
-  /* --- Knopf und Dialog --- */
+  if (!plus || !bereich) return null;
   const knopf = document.createElement('button');
   knopf.type = 'button'; knopf.className = 'folien-export';
   knopf.title = 'Als PDF exportieren (mit Stiftschrift)'; knopf.setAttribute('aria-label', 'Als PDF exportieren');
@@ -3957,7 +3981,7 @@ window.TafelExport = (function () {
   const schleier = document.createElement('div');
   schleier.className = 'export-schleier'; schleier.hidden = true;
   document.body.appendChild(schleier);
-  let laeuft = false, ergebnis = null;
+  let laeuft = false, ergebnis = null, auftrag = null;
 
   const ZU = '<button type="button" class="export-zu" aria-label="Schließen" title="Schließen">✕</button>';
   function zeigeDialog(html) {
@@ -3981,9 +4005,9 @@ window.TafelExport = (function () {
   }
   if (vv) { vv.addEventListener('resize', lage); vv.addEventListener('scroll', lage); }
   function wahl() {
-    const n = F.anzahl();
-    zeigeDialog(`<button type="button" class="export-start" data-umfang="alle">Alle Folien <small>(${n})</small></button>` +
-      `<button type="button" class="export-start" data-umfang="diese">Nur diese Folie <small>(${e(F.titel(F.folie()) || '')})</small></button>` +
+    if (!auftrag) return;
+    zeigeDialog(auftrag.knoepfe().map(([umfang, html]) =>
+      `<button type="button" class="export-start" data-umfang="${umfang}">${html}</button>`).join('') +
       (window.TafelSchrift ? `<div class="export-schrift">${window.TafelSchrift.zeile()}</div>` : ''));
   }
   function schliessen() {
@@ -3994,22 +4018,31 @@ window.TafelExport = (function () {
   // Beschriftung passend zu weitergeben (gleiche Reihenfolge)
   const weg = datei => (window.showSaveFilePicker ? 'Speichern …'
     : navigator.canShare && navigator.canShare({files: [datei]}) ? 'Teilen …' : 'Herunterladen');
+  // Schleier ueber dem Bereich der Seiten mit einer Meldung (der Wirt zeigt darunter Seite fuer Seite); null: weg
+  function verdecken(text) {
+    if (text === null) { schleier.hidden = true; return; }
+    if (schleier.hidden) {
+      const r = bereich.getBoundingClientRect();
+      Object.assign(schleier.style, {left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px'});
+      schleier.hidden = false;
+    }
+    schleier.textContent = text;
+  }
 
   knopf.addEventListener('click', () => { if (laeuft) return; if (dialog.hidden) wahl(); else schliessen(); });
   dialog.addEventListener('click', async ev => {
     const b = ev.target.closest('button');
     if (!b) return;
     if (b.classList.contains('export-zu')) schliessen();
-    else if (b.classList.contains('export-start')) {
+    else if (b.classList.contains('export-start') && auftrag) {
       laeuft = true;
       try {
-        const blob = await erstellen(b.dataset.umfang);
-        ergebnis = new File([blob], dateiname(), {type: 'application/pdf'});
+        ergebnis = await auftrag.erstellen(b.dataset.umfang);
         const text = weg(ergebnis);
-        zeigeDialog(`<p class="export-datei">${e(ergebnis.name)} · ${(blob.size / 1e6).toLocaleString('de-DE', {maximumFractionDigits: 1})} MB</p>` +
+        zeigeDialog(`<p class="export-datei">${e(ergebnis.name)} · ${(ergebnis.size / 1e6).toLocaleString('de-DE', {maximumFractionDigits: 1})} MB</p>` +
           `<button type="button" class="export-weiter">${text}</button>`);
       } catch (err) {
-        console.error('Tafelbild: PDF-Export fehlgeschlagen', err);
+        console.error('PDF-Export fehlgeschlagen', err);
         zeigeDialog(`<p class="export-fehler">Export fehlgeschlagen: ${e(err && err.message || err)}</p>`);
       } finally { laeuft = false; schleier.hidden = true; }
     } else if (b.classList.contains('export-weiter') && ergebnis) {
@@ -4019,11 +4052,6 @@ window.TafelExport = (function () {
   });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !dialog.hidden) { ev.stopPropagation(); schliessen(); } }, true);
 
-  function dateiname() {
-    const d = new Date(), z = n => String(n).padStart(2, '0');
-    const titel = (document.title || 'Tafelbild').replace(/\s*[\\/:*?"<>|]+\s*/g, ' - ').trim();
-    return `${titel} ${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}.pdf`;
-  }
   // Rechner (Chrome/Edge): Speicherort waehlen; iPad/iPhone: Teilen-Menue; sonst herunterladen. -> true = erledigt
   async function weitergeben(datei) {
     if (window.showSaveFilePicker) {
@@ -4043,19 +4071,146 @@ window.TafelExport = (function () {
     return true;
   }
 
+  return {anmelden: a => { auftrag = a; }, zeigeDialog, wahl, schliessen, offen: () => !dialog.hidden, verdecken,
+    weitergeben, dialog, e};
+}());
+
+/* --- Stiftschrift als PDF (TafelPdf): Operatoren fuer Inhaltsstroeme, gemeinsam fuer den PDF-Export der Tafelbilder
+       (eigener PDF-Schreiber, TafelExport) und myNotes (pdf-lib). Nur Text, keine Objekte: Jeder Schreiber legt Seiten,
+       Ressourcen und die Schrift-Objekte selbst an, mit den Bausteinen von hier.
+       - Striche: quadratische Kurven durch die Mittelpunkte wie TafelStift (zeichne), als kubische; Linienenden rund.
+         X, Y bilden einen Punkt (relativ, wie die Striche) auf pt ab, b eine relative Strichbreite auf pt.
+       - Textmarker: deckend in der aufgehellten Farbe (TafelStift.markerFarbe); in myNotes je Farbe in einer
+         Transparenzgruppe, die mit /BM /Multiply auf die Seite kommt (wie die Markerflaechen am Bildschirm).
+       - Unsichtbare Textebene (wie OCR-PDFs): Schrift "GlyphLessFont" ohne sichtbare Zeichen (CID = UTF-16,
+         ToUnicode identisch), Breite per Tz auf die Wortbreite gestreckt - Suchen, Markieren und Kopieren
+         funktionieren. Bausteine der Schrift: ttf(), karte() (CIDToGIDMap), cmap() (ToUnicode). --- */
+window.TafelPdf = (function () {
+  'use strict';
+  // GlyphLessFont: TrueType mit einer leeren Glyphe (Breite 500/1000), erzeugt mit fontTools (FontBuilder)
+  const SCHRIFT = 'AAEAAAAKAIAAAwAgT1MvMkUAQ7AAAAEoAAAAYGNtYXAADABzAAABkAAAADRnbHlmAAAAAAAAAcwAAAABaGVhZC2HeZYAAACsAAAANmhoZWEDIgEuAAAA5AAAACRobXR4AfQAAAAAAYgAAAAGbG9jYQAAAAAAAAHEAAAABm1heHAAAwACAAABCAAAACBuYW1lGZ8ZNAAAAdAAAABycG9zdGZrdmwAAAJEAAAAKwABAAAAAQAAtin/5V8PPPUAAwPoAAAAAOc4nFsAAAAA5zicWwAAAAAAAAAAAAAAAwACAAAAAAAAAAEAAAMg/zgAAAH0AAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAEAAAACAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwH0AZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAPz8/PwAAACAAIAMg/zgAAAMgAMgAAAAAAAAAAAAAAAAAAAAgAAAB9AAAAAAAAAAAAAIAAAADAAAAFAADAAEAAAAUAAQAIAAAAAQABAABAAAAIP//AAAAIP///+EAAQAAAAAAAAAAAAAAAAAAAAAAAAAEADYAAQAAAAAAAQANAAAAAQAAAAAAAgAHAA0AAwABBAkAAQAaABQAAwABBAkAAgAOAC5HbHlwaExlc3NGb250UmVndWxhcgBHAGwAeQBwAGgATABlAHMAcwBGAG8AbgB0AFIAZQBnAHUAbABhAHIAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAECBGxlZXIA';
+  const zahl = x => (Math.round(x * 100) / 100).toString();
+  // Farbe als PDF-Operanden: '#rrggbb' oder 'rgb(r, g, b)' (wie TafelStift.markerFarbe)
+  function rgb(farbe) {
+    let k;
+    if (farbe[0] === '#') { const n = parseInt(farbe.slice(1), 16); k = [n >> 16, (n >> 8) & 255, n & 255]; }
+    else k = (farbe.match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).map(Number);
+    return k.map(v => zahl(v / 255)).join(' ');
+  }
+  // Pfad eines Strichs ohne Malbefehl (der Aufrufer haengt " S" an); X, Y liefern fertige Zahlen (zahl)
+  function pfad(p, X, Y) {
+    let o = `${X(p[0][0])} ${Y(p[0][1])} m\n`;
+    if (p.length === 1) return o + `${X(p[0][0])} ${Y(p[0][1])} l`;
+    let a = p[0];
+    for (let i = 1; i < p.length - 1; i++) {
+      const q = p[i], e = [(p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2];
+      o += `${X(a[0] + 2 / 3 * (q[0] - a[0]))} ${Y(a[1] + 2 / 3 * (q[1] - a[1]))} ` +
+        `${X(e[0] + 2 / 3 * (q[0] - e[0]))} ${Y(e[1] + 2 / 3 * (q[1] - e[1]))} ${X(e[0])} ${Y(e[1])} c\n`;
+      a = e;
+    }
+    return o + `${X(p[p.length - 1][0])} ${Y(p[p.length - 1][1])} l`;
+  }
+  // Striche als Operatoren (ohne "1 J 1 j", das setzt der Aufrufer einmal je Strom). farbe: Strich -> Farbe
+  // (Stift: s.farbe; Textmarker: TafelStift.markerFarbe(s.farbe))
+  function striche(liste, X, Y, b, farbe = s => s.farbe) {
+    let o = '';
+    for (const s of liste) {
+      if (!s.pkte.length) continue;
+      o += `${rgb(farbe(s))} RG ${zahl(s.breite * b)} w\n${pfad(s.pkte, X, Y)} S\n`;
+    }
+    return o;
+  }
+  // Unsichtbarer Text: texte [{s, x, y, w, h}] (y oben, h Zeilenhoehe, in Einheiten des Aufrufers), schrift: Name der
+  // Ressource; k: Einheit -> pt, x(v), y(v): Lage -> pt (y nach oben). Hoehe = Zeilenrechteck, Grundlinie 20 % darueber.
+  function text(texte, schrift, k, x, y) {
+    if (!texte.length) return '';
+    let o = 'BT 3 Tr\n';
+    for (const t of texte) {
+      const codes = [...t.s].map(ch => { const c = ch.codePointAt(0); return c > 0xFFFF ? 0x3F : c; });
+      const fs = t.h * k;
+      o += `/${schrift} ${zahl(fs)} Tf ${zahl(100 * t.w * k / (codes.length * .5 * fs))} Tz 1 0 0 1 ${zahl(x(t.x))} ` +
+        `${zahl(y(t.y + t.h) + .2 * fs)} Tm <${codes.map(c => c.toString(16).padStart(4, '0')).join('')}> Tj\n`;
+    }
+    return o + 'ET\n';
+  }
+  const ttf = () => Uint8Array.from(atob(SCHRIFT), c => c.charCodeAt(0));
+  function karte() {                                     // CIDToGIDMap: jede CID -> Glyphe 1
+    const k = new Uint8Array(131072);
+    for (let i = 1; i < k.length; i += 2) k[i] = 1;
+    return k;
+  }
+  function cmap() {                                      // ToUnicode: CID = UTF-16-Code (ohne Ersatzzeichen-Haelften)
+    const bereiche = [];
+    for (let hb = 0; hb < 256; hb++) if (hb < 0xD8 || hb > 0xDF) { const x = hb.toString(16).padStart(2, '0'); bereiche.push(`<${x}00> <${x}ff> <${x}00>`); }
+    let c = '/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n' +
+      '/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<0000> <ffff>\nendcodespacerange\n';
+    for (let i = 0; i < bereiche.length; i += 100) {
+      const b = bereiche.slice(i, i + 100); c += `${b.length} beginbfrange\n${b.join('\n')}\nendbfrange\n`;
+    }
+    return c + 'endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n';
+  }
+  return {zahl, rgb, pfad, striche, text, ttf, karte, cmap};
+}());
+
+/* --- PDF-Export der Tafelbilder (TafelExport). Knopf, Dialog und Weitergabe: TafelDialog (tinte/dialog.js), hier
+       angemeldet mit "Alle Folien" oder "Nur diese Folie". Stiftschrift und Textebene als PDF-Operatoren: TafelPdf
+       (tinte/pdf-tinte.js).
+       Je Folie eine Seite, nur der Folienbereich (nie die Kopfzeile), im Seitenverhaeltnis des Bildschirms (1 px = 0,75 pt):
+       - Bild: die Folie in ihrem jetzigen Zustand (auch Simulationen), ueber SVG-foreignObject gerendert (Kopie der
+         Folie mit allen Stylesheets der Seite in einem fensterGROSSEN Bild, damit vw/vh stimmen; dann der Folienbereich
+         ausgeschnitten). Textmarker werden wie am Bildschirm hineingemischt (multiply je Farbe). JPEG, ~2-fach.
+       - Stiftschrift als Vektor (Kurven wie in zeichne), bleibt beim Zoomen scharf.
+       - Unsichtbare Textebene (wie OCR-PDFs): jedes Wort der Folie an seiner Stelle, Schrift "GlyphLessFont" ohne
+         sichtbare Zeichen (CID = UTF-16, ToUnicode identisch), Breite per Tz auf die Wortbreite gestreckt - Suchen,
+         Markieren und Kopieren funktionieren.
+       Blatt-Folien (kariert/liniert, auch tmp) werden in bis zu 3 Seiten je eine Bildschirmhoehe geteilt; leere Seiten
+       am Ende fallen weg. Beim Schreiben (Stift an) zeigen Marken am Rand, wo die naechste Seite beginnt (.blatt-seitenende,
+       top: 100 %/200 % der Folie = dieselbe Einheit wie die Stiftschrift). --- */
+window.TafelExport = (function () {
+  'use strict';
+  const F = window.TafelFolien, S = window.TafelStift, D = window.TafelDialog, P = window.TafelPdf;
+  const bereich = document.querySelector('main.folien');
+  if (!F || !S || !D || !P || !bereich) return null;
+  const PT = .75, SEITEN_MAX = 3, PIXEL_MAX = 8e6, JPEG = .88;
+
+  /* Seitenenden auf Blaettern: Marken am linken und rechten Rand, nur bei Stift an (CSS: body.stift-an) */
+  function marken() {
+    document.querySelectorAll('.folie-blatt').forEach(f => {
+      if (f.querySelector(':scope > .blatt-seitenende')) return;
+      for (let k = 1; k < SEITEN_MAX; k++) {
+        const m = document.createElement('div');
+        m.className = 'blatt-seitenende'; m.style.top = k * 100 + '%'; m.setAttribute('aria-hidden', 'true');
+        m.innerHTML = `<span>PDF-Seite ${k + 1}</span>`;
+        f.appendChild(m);
+      }
+    });
+  }
+  marken();
+  document.addEventListener('tafel-folie', marken);      // auch neue tmp-Folien
+
+  /* --- Im Export-Dialog angemeldet --- */
+  D.anmelden({
+    knoepfe: () => [['alle', `Alle Folien <small>(${F.anzahl()})</small>`],
+      ['diese', `Nur diese Folie <small>(${D.e(F.titel(F.folie()) || '')})</small>`]],
+    erstellen: async umfang => new File([await erstellen(umfang)], dateiname(), {type: 'application/pdf'})});
+
+  function dateiname() {
+    const d = new Date(), z = n => String(n).padStart(2, '0');
+    const titel = (document.title || 'Tafelbild').replace(/\s*[\\/:*?"<>|]+\s*/g, ' - ').trim();
+    return `${titel} ${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}.pdf`;
+  }
+
   /* --- Aufnehmen: Folie fuer Folie zeigen (unter dem Schleier), Bild, Schrift und Text einsammeln --- */
   const bild = () => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)));
   async function erstellen(umfang) {
     const start = F.folie(), liste = umfang === 'diese' ? [start] : F.folien(), seiten = [];
-    const r = bereich.getBoundingClientRect();
-    Object.assign(schleier.style, {left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px'});
-    schleier.hidden = false;
-    dialog.querySelectorAll('.export-start').forEach(b => { b.disabled = true; });
-    if (window.TafelSchrift) await window.TafelSchrift.nachholen(liste, t => { schleier.textContent = t; });
+    D.verdecken('');
+    D.dialog.querySelectorAll('.export-start').forEach(b => { b.disabled = true; });
+    if (window.TafelSchrift) await window.TafelSchrift.nachholen(liste, D.verdecken);
     try {
       for (let i = 0; i < liste.length; i++) {
-        schleier.textContent = `PDF wird erstellt … Folie ${i + 1} von ${liste.length}`;
-        dialog.querySelectorAll('.export-start').forEach(b => { b.disabled = true; });
+        D.verdecken(`PDF wird erstellt … Folie ${i + 1} von ${liste.length}`);
+        D.dialog.querySelectorAll('.export-start').forEach(b => { b.disabled = true; });
         F.zeige(F.folien().indexOf(liste[i]));
         await bild();
         seiten.push(...await aufnehmen(liste[i]));
@@ -4229,35 +4384,11 @@ window.TafelExport = (function () {
   }
 
   /* --- PDF schreiben --- */
-  const zahl = x => (Math.round(x * 100) / 100).toString();
-  const rgb = hex => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255].map(v => zahl(v / 255)).join(' '); };
+  const zahl = P.zahl;
   function inhalt(s, w, h) {                             // Inhaltsstrom einer Seite (pt, Ursprung unten links)
     const X = x => zahl(x * s.W * PT), Y = y => zahl(h - (y - s.k) * s.H * PT);
-    let o = `q ${zahl(w)} 0 0 ${zahl(h)} 0 0 cm /Im Do Q\n1 J 1 j\n`;
-    for (const st of s.striche) {                        // quadratische Kurven wie in zeichne, als kubische
-      const p = st.pkte, f = rgb(st.farbe);
-      o += `${f} RG ${zahl(st.breite * s.W * PT)} w\n${X(p[0][0])} ${Y(p[0][1])} m\n`;
-      if (p.length === 1) { o += `${X(p[0][0])} ${Y(p[0][1])} l S\n`; continue; }
-      let a = p[0];
-      for (let i = 1; i < p.length - 1; i++) {
-        const q = p[i], e_ = [(p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2];
-        o += `${X(a[0] + 2 / 3 * (q[0] - a[0]))} ${Y(a[1] + 2 / 3 * (q[1] - a[1]))} ` +
-          `${X(e_[0] + 2 / 3 * (q[0] - e_[0]))} ${Y(e_[1] + 2 / 3 * (q[1] - e_[1]))} ${X(e_[0])} ${Y(e_[1])} c\n`;
-        a = e_;
-      }
-      o += `${X(p[p.length - 1][0])} ${Y(p[p.length - 1][1])} l S\n`;
-    }
-    if (s.texte.length) {                                // unsichtbar (3 Tr); Hoehe = Zeilenrechteck, Grundlinie 20 % darueber
-      o += 'BT 3 Tr\n';
-      for (const t of s.texte) {
-        const codes = [...t.s].map(ch => { const c = ch.codePointAt(0); return c > 0xFFFF ? 0x3F : c; });
-        const fs = t.h * PT;
-        o += `/F1 ${zahl(fs)} Tf ${zahl(100 * t.w * PT / (codes.length * .5 * fs))} Tz 1 0 0 1 ${zahl(t.x * PT)} ` +
-          `${zahl(h - (t.y - s.k * s.H + t.h) * PT + .2 * fs)} Tm <${codes.map(c => c.toString(16).padStart(4, '0')).join('')}> Tj\n`;
-      }
-      o += 'ET\n';
-    }
-    return o;
+    return `q ${zahl(w)} 0 0 ${zahl(h)} 0 0 cm /Im Do Q\n1 J 1 j\n` + P.striche(s.striche, X, Y, s.W * PT) +
+      P.text(s.texte, 'F1', PT, x => x * PT, y => h - (y - s.k * s.H) * PT);
   }
   async function packen(bytes) {                         // FlateDecode (zlib), wenn der Browser es kann
     if (!window.CompressionStream) return null;
@@ -4287,19 +4418,10 @@ window.TafelExport = (function () {
       '/FontDescriptor 5 0 R /DW 500 /CIDToGIDMap 7 0 R >>');
     obj(5, '<< /Type /FontDescriptor /FontName /GlyphLessFont /Flags 5 /FontBBox [0 -200 500 800] /ItalicAngle 0 /Ascent 800 ' +
       '/Descent -200 /CapHeight 800 /StemV 80 /FontFile2 6 0 R >>');
-    const ttf = Uint8Array.from(atob(SCHRIFT), c => c.charCodeAt(0));
+    const ttf = P.ttf();
     await strom(6, `/Length1 ${ttf.length}`, ttf, false);
-    const karte = new Uint8Array(131072); for (let i = 1; i < karte.length; i += 2) karte[i] = 1;   // jede CID -> Glyphe 1
-    await strom(7, '', karte);
-    const bereiche = [];                                  // ToUnicode: CID = UTF-16-Code (ohne Ersatzzeichen-Hälften)
-    for (let hb = 0; hb < 256; hb++) if (hb < 0xD8 || hb > 0xDF) { const x = hb.toString(16).padStart(2, '0'); bereiche.push(`<${x}00> <${x}ff> <${x}00>`); }
-    let cmap = '/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n' +
-      '/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<0000> <ffff>\nendcodespacerange\n';
-    for (let i = 0; i < bereiche.length; i += 100) {
-      const b = bereiche.slice(i, i + 100); cmap += `${b.length} beginbfrange\n${b.join('\n')}\nendbfrange\n`;
-    }
-    cmap += 'endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n';
-    await strom(8, '', cmap);
+    await strom(7, '', P.karte());
+    await strom(8, '', P.cmap());
     const d = new Date(), z2 = n => String(n).padStart(2, '0');
     obj(9, `<< /Title ${utf16(titel)} /Producer (tafelbild) /CreationDate (D:${d.getFullYear()}${z2(d.getMonth() + 1)}${z2(d.getDate())}` +
       `${z2(d.getHours())}${z2(d.getMinutes())}${z2(d.getSeconds())}) >>`);
@@ -4318,11 +4440,11 @@ window.TafelExport = (function () {
     return new Blob(teile, {type: 'application/pdf'});
   }
 
-  return {erstellen, dateiname, offen: () => !dialog.hidden, zeigeDialog, wahl};   // zeigeDialog/wahl: TafelSchrift
+  return {erstellen, dateiname, offen: D.offen};
 }());
 
 /* --- Handschrift-Erkennung (TafelSchrift; Hintergrund: tafelbild_via_claude/ocr/PLAN.md). Nur mit Einrichtungs-Code
-       (Export-Dialog: "Handschrift erkennen: einrichten"; Code = Adresse des NAS + Schluessel, von der Seite
+       (Export-Dialog, TafelDialog: "Handschrift erkennen: einrichten"; Code = Adresse des NAS + Schluessel, von der Seite
        /ocr/ der Schul-Website), sonst schickt das Tafelbild nie etwas - die Tafelbilder sind oeffentlich, auch Schueler
        schreiben darin. Gespeichert im localStorage (gilt fuer alle Tafelbilder der Site; die Home-Bildschirm-App auf dem
        iPad hat einen eigenen Speicher und wird dort eingerichtet).
@@ -4338,7 +4460,7 @@ window.TafelExport = (function () {
          wenn die Zahl der Woerter zu den Luecken der Schrift passt. --- */
 window.TafelSchrift = (function () {
   'use strict';
-  const F = window.TafelFolien, S = window.TafelStift, X = window.TafelExport;
+  const F = window.TafelFolien, S = window.TafelStift, X = window.TafelDialog;
   const bereich = document.querySelector('main.folien');
   if (!F || !S || !bereich) return null;
   const SPEICHER = 'tafelbild-handschrift', RUHE = 2000, RUHE_AKTIV = 6000, PAUSE = 60000;
@@ -4490,11 +4612,11 @@ window.TafelSchrift = (function () {
   /* --- Ergebnisse --- */
   const ergebnisse = new Map();                          // Folien-Element -> Map(Fingerabdruck -> Text)
   const unterwegs = new Set();
-  const groesse = () => [bereich.clientWidth || 1, bereich.clientHeight || 1];
+  const groesse = f => { const b = F.basis(f); return [b.breite || 1, b.hoehe || 1]; };   // Rahmen der Striche
   const strichListe = f => new Map(S.alle()).get(f) || [];
   function fehlend(f, ohneAktive) {                      // [{f, z, fp}] der Zeilen ohne Ergebnis
     const liste = strichListe(f), bekannt = ergebnisse.get(f) || new Map();
-    const [W, H] = groesse(), out = [];
+    const [W, H] = groesse(f), out = [];
     const letzter = liste.length - 1;
     for (const z of zeilen(liste, W, H)) {
       const fp = fingerabdruck(z);
@@ -4577,7 +4699,8 @@ window.TafelSchrift = (function () {
     frist.fertig();
     planen(RUHE);                                        // was nicht fertig wurde, holt der Hintergrund nach
   }
-  // Unsichtbarer Text fuer TafelExport: {s, x, y, w, h} in px wie textSammeln (Blaetter: Inhaltskoordinaten)
+  // Unsichtbarer Text fuer den Export: {s, x, y, w, h} in px des Rahmens, also relativ mal W x H (TafelFolien.basis;
+  // Tafelbild-Blaetter: Inhaltskoordinaten wie textSammeln in TafelExport)
   function texte(f, W, H) {
     const bekannt = ergebnisse.get(f), out = [];
     if (!bekannt) return out;
@@ -4602,7 +4725,7 @@ window.TafelSchrift = (function () {
   function sichern(f) {
     const bekannt = ergebnisse.get(f);
     if (!bekannt || !bekannt.size) return undefined;
-    const [W, H] = groesse(), fps = new Set(zeilen(strichListe(f), W, H).map(fingerabdruck));
+    const [W, H] = groesse(f), fps = new Set(zeilen(strichListe(f), W, H).map(fingerabdruck));
     const liste = [...bekannt].filter(([fp]) => fps.has(fp));
     return liste.length ? liste : undefined;
   }
@@ -4674,6 +4797,7 @@ window.TafelSchrift = (function () {
   return {zeilen, fingerabdruck, rendern, lesen, nachholen, texte, sichern, laden, zeile,
     eingerichtet: () => Boolean(code), zustand: () => nas, ergebnisse: f => [...(ergebnisse.get(f) || [])]};
 }());
+/* == tafelbild-werkzeug: skripte ende == */
 
 </script>
 <script>
