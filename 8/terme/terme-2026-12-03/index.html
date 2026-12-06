@@ -1579,13 +1579,14 @@ body.laser-an .folien-werkzeuge .folien-neu { position: relative; z-index: 3001;
 .folien-werkzeuge .stift-dicke[aria-pressed=true] { background: #d3e0e5; box-shadow: inset 0 0 0 2px #0f3d4a; }
 .folien-werkzeuge .stift-dicke:disabled { opacity: .3; cursor: default; background: none; }
 /* Auswahl-Leiste unter einer Lasso-Auswahl (Lage und Massstab setzt folien.js): Farbknopf zeigt die Farbe der Auswahl
-   oder einen Farbkreis (mehrere Farben), klappt "Farbe ändern" auf; dahinter Ausschneiden, Duplizieren und der
+   oder einen Farbkreis (mehrere Farben), klappt "Farbe ändern" auf; der Dickeknopf "Strichdicke ändern" (Punkte in der
+   Farbe der Auswahl); dahinter Ausschneiden, Duplizieren und der
    Muelleimer (rot wie in Goodnotes). "Einfügen" erscheint nach einem Tipp mit dem Lasso, wenn etwas ausgeschnitten ist. */
-.auswahl-leiste, .auswahl-farben { position: absolute; z-index: 60; transform-origin: 0 0; background: #fff;
+.auswahl-leiste, .auswahl-feld { position: absolute; z-index: 60; transform-origin: 0 0; background: #fff;
   box-shadow: 0 0 0 1px rgba(15, 61, 74, .12), 0 6px 18px rgba(15, 61, 74, .22); touch-action: manipulation;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .auswahl-leiste { display: flex; align-items: center; gap: .3rem; padding: .3rem .45rem; border-radius: 999px; }
-.auswahl-leiste[hidden], .auswahl-farben[hidden] { display: none; }
+.auswahl-leiste[hidden], .auswahl-feld[hidden] { display: none; }
 .auswahl-leiste button { flex: none; display: flex; align-items: center; justify-content: center; width: 2.4rem; height: 2.4rem;
   padding: 0; border: 0; border-radius: 50%; background: transparent; color: #0f3d4a; cursor: pointer; }
 .auswahl-leiste button:hover { background: #e3ebee; }
@@ -1599,6 +1600,7 @@ body.laser-an .folien-werkzeuge .folien-neu { position: relative; z-index: 3001;
 .auswahl-leiste .auswahl-farbe.bunt svg { color: #1b1f24; }
 .auswahl-leiste .auswahl-farbe[aria-expanded=true] { box-shadow: inset 0 0 0 1px rgba(0,0,0,.25), 0 0 0 2px #fff, 0 0 0 4px #0f3d4a; }
 .auswahl-leiste svg { width: 1.3rem; height: 1.3rem; }
+.auswahl-leiste .auswahl-dicke[aria-expanded=true] { background: #d3e0e5; }
 .auswahl-leiste .auswahl-loeschen { color: #dc2626; }
 .auswahl-leiste .auswahl-loeschen:hover { background: #fde8e8; }
 .auswahl-leiste .auswahl-loeschen svg { width: 1.45rem; height: 1.45rem; }
@@ -1608,7 +1610,7 @@ body.laser-an .folien-werkzeuge .folien-neu { position: relative; z-index: 3001;
 .auswahl-einfuegen:hover { background: #0f3d4a; }
 .auswahl-einfuegen[hidden] { display: none; }
 .auswahl-trenner { align-self: stretch; width: 0; margin: .35rem .1rem; border-left: 1px solid #d5dee2; }
-.auswahl-farben { padding: .55rem .7rem .7rem; border-radius: 14px; color: #0f3d4a; }
+.auswahl-feld { padding: .55rem .7rem .7rem; border-radius: 14px; color: #0f3d4a; }
 .auswahl-titel { font: 600 .95rem/1.2 system-ui, sans-serif; text-align: center; margin-bottom: .55rem; }
 .auswahl-raster { display: flex; gap: .55rem; }
 .auswahl-raster button { flex: none; display: flex; align-items: center; justify-content: center; width: 2.2rem; height: 2.2rem;
@@ -1619,6 +1621,10 @@ body.laser-an .folien-werkzeuge .folien-neu { position: relative; z-index: 3001;
 .auswahl-raster button svg { width: 1.3rem; height: 1.3rem; visibility: hidden; }
 .auswahl-raster button[aria-pressed=true] svg { visibility: visible; }
 .auswahl-raster button:disabled { opacity: .25; cursor: default; transform: none; }
+.auswahl-dicken .auswahl-raster button { background: #f1f5f7; box-shadow: none; }
+.auswahl-dicken .auswahl-raster button:hover { transform: none; background: #e3ebee; }
+.auswahl-dicken .auswahl-raster button[aria-pressed=true] { background: #d3e0e5; box-shadow: inset 0 0 0 2px #0f3d4a; }
+.auswahl-dicken .auswahl-raster span { width: var(--d); height: var(--d); border-radius: 50%; background: var(--farbe, #1b1f24); }
 
 /* --- Eigene Folie (art "eigen"): Block fuellt die Folie, Inhalt baut das Skript der Stunde --- */
 .block-eigen { padding: 1vh 1.5vw; }
@@ -2770,7 +2776,9 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
      gleich gefaerbt, sonst einen Farbkreis; er klappt "Farbe ändern" mit den Stiftfarben auf. Jeder Tipp auf eine Farbe
      faerbt die ganze Auswahl um (ein Schritt fuers Rueckgaengigmachen), das Feld bleibt offen. Textmarker werden mit
      umgefaerbt, nur nicht weiss (unsichtbar). Ein Tipp daneben oder Esc schliesst das Feld, die Auswahl bleibt; der
-     Tipp tut sonst nichts. Der Muelleimer (auch Entf/Ruecktaste) loescht die ausgewaehlten Striche, ein Schritt
+     Tipp tut sonst nichts. Der Knopf daneben klappt "Strichdicke ändern" auf (dünn, mittel, dick wie im Stiftmenue):
+     Stiftstriche bekommen die Stiftdicke, Textmarker die Markerdicke der Stufe; gedrueckt ist die Stufe, wenn alle
+     Striche sie haben. Sonst wie "Farbe ändern"; es ist immer hoechstens eines der beiden Felder offen. Der Muelleimer (auch Entf/Ruecktaste) loescht die ausgewaehlten Striche, ein Schritt
      fuers Rueckgaengigmachen; Auswahl und Leiste sind danach weg. Beim Verschieben ist die Leiste weg, danach wieder da.
      Duplizieren: Kopie DUPLIKAT_PX nach rechts unten, die Kopie ist dann ausgewaehlt. Ausschneiden (auch Strg/Cmd+X):
      wie der Muelleimer, die Striche kommen aber in die Ablage (gilt im ganzen Tafelbild, auf jeder Folie; Neuladen
@@ -2785,6 +2793,9 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   const LEISTE = '<button type="button" class="auswahl-farbe" data-aktion="farbe" aria-haspopup="true" aria-expanded="false">' +
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 10.5 4 4 4-4" fill="none" stroke="currentColor" ' +
     'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
+    '<button type="button" class="auswahl-dicke" data-aktion="dicke" aria-haspopup="true" aria-expanded="false">' +
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round">' +
+    '<path d="M4.5 5.5h15" stroke-width="1.3"/><path d="M4.5 11h15" stroke-width="2.5"/><path d="M4.5 17.5h15" stroke-width="4.2"/></g></svg></button>' +
     '<span class="auswahl-trenner"></span>' +
     '<button type="button" class="auswahl-ausschneiden" data-aktion="ausschneiden" title="Ausschneiden (Strg+X)" aria-label="Ausschneiden">' +
     '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">' +
@@ -2798,24 +2809,33 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></g></svg></button>';
   const leiste = Object.assign(document.createElement('div'), {className: 'auswahl-leiste', hidden: true, innerHTML: LEISTE});
   leiste.setAttribute('role', 'toolbar'); leiste.setAttribute('aria-label', 'Auswahl');
-  const farbFeld = Object.assign(document.createElement('div'), {className: 'auswahl-farben', hidden: true,
+  const farbFeld = Object.assign(document.createElement('div'), {className: 'auswahl-feld auswahl-farben', hidden: true,
     innerHTML: '<div class="auswahl-titel">Farbe ändern</div><div class="auswahl-raster">' + FARBEN.map(([name, wert]) =>
       `<button type="button" data-farbe="${wert}" style="--farbe:${wert}" class="${hell(wert) ? 'hell' : ''}" ` +
       `title="${name}" aria-label="${name}" aria-pressed="false">${HAKEN}</button>`).join('') + '</div>'});
   farbFeld.setAttribute('role', 'group'); farbFeld.setAttribute('aria-label', 'Farbe ändern');
+  const DICKE_NAMEN = ['dünn', 'mittel', 'dick'];
+  const dickeFeld = Object.assign(document.createElement('div'), {className: 'auswahl-feld auswahl-dicken', hidden: true,
+    innerHTML: '<div class="auswahl-titel">Strichdicke ändern</div><div class="auswahl-raster">' + DICKE_NAMEN.map((name, i) =>
+      `<button type="button" data-dicke="${i}" title="${name}" aria-label="${name}" aria-pressed="false">` +
+      `<span style="--d:${[5, 9, 15][i]}px"></span></button>`).join('') + '</div>'});
+  dickeFeld.setAttribute('role', 'group'); dickeFeld.setAttribute('aria-label', 'Strichdicke ändern');
   const einfuegenKnopf = Object.assign(document.createElement('button'), {type: 'button', className: 'auswahl-einfuegen',
     hidden: true, textContent: 'Einfügen'});
-  bereich.append(leiste, farbFeld, einfuegenKnopf);
+  bereich.append(leiste, farbFeld, dickeFeld, einfuegenKnopf);
   const DUPLIKAT_PX = 24;                    // Versatz der Kopie beim Duplizieren (px der Folie)
   let ablage = null;                         // ausgeschnitten: {striche, pfad (Lasso), box [x0, y0, x1, y1]} relativ
   let einfuegenBei = null;                   // Stelle (relativ, mit versatz), an der "Einfügen" steht
   let einfuegenWeg = null;                   // der pointerdown, der "Einfügen" gerade geschlossen hat
-  const farbKnopf = leiste.querySelector('.auswahl-farbe');
+  const farbKnopf = leiste.querySelector('.auswahl-farbe'), dickeKnopf = leiste.querySelector('.auswahl-dicke');
+  const FELDER = {farbe: [farbFeld, farbKnopf], dicke: [dickeFeld, dickeKnopf]};   // Aktion -> [Feld, Knopf]
+  let feldOffen = null;                      // 'farbe', 'dicke' oder null
   function hell(hex) {                       // heller Hintergrund: Haken und Pfeil dunkel
     const n = parseInt(hex.slice(1), 16);
     return .299 * (n >> 16) + .587 * ((n >> 8) & 255) + .114 * (n & 255) > 170;
   }
-  const AKTIONEN = {farbe: () => (farbFeld.hidden ? feldAuf() : feldZu()), ausschneiden, duplizieren, loeschen: auswahlLoeschen};
+  const klappen = name => () => (feldOffen === name ? feldZu() : feldAuf(name));
+  const AKTIONEN = {farbe: klappen('farbe'), dicke: klappen('dicke'), ausschneiden, duplizieren, loeschen: auswahlLoeschen};
   einfuegenKnopf.addEventListener('click', () => { if (einfuegenBei) einfuegen(einfuegenBei); });
   leiste.addEventListener('click', e => {
     const b = e.target.closest('[data-aktion]');
@@ -2825,22 +2845,42 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     const b = e.target.closest('[data-farbe]');
     if (b && !b.disabled) umfaerben(b.dataset.farbe);
   });
-  function feldAuf() { farbFeld.hidden = false; farbKnopf.setAttribute('aria-expanded', 'true'); leisteSetzen(); }
-  function feldZu() { farbFeld.hidden = true; farbKnopf.setAttribute('aria-expanded', 'false'); }
+  dickeFeld.addEventListener('click', e => {
+    const b = e.target.closest('[data-dicke]');
+    if (b) verdicken(Number(b.dataset.dicke));
+  });
+  function feldAuf(name) {
+    feldZu();
+    const [feld, knopf] = FELDER[name];
+    feld.hidden = false; knopf.setAttribute('aria-expanded', 'true'); feldOffen = name;
+    leisteSetzen();
+  }
+  function feldZu() {
+    Object.values(FELDER).forEach(([feld, knopf]) => { feld.hidden = true; knopf.setAttribute('aria-expanded', 'false'); });
+    feldOffen = null;
+  }
   // Ein Tipp neben Leiste und Feld schliesst das Feld; auf der Folie tut er sonst nichts (kein neues Lasso, kein Abwaehlen)
   // "Einfügen" schliesst jeder pointerdown daneben; der Tipp tut sonst, was er immer tut (nur kein neues "Einfügen")
   document.addEventListener('pointerdown', e => {
     if (einfuegenBei && e.target !== einfuegenKnopf) { einfuegenZu(); einfuegenWeg = e; }
   }, true);
   document.addEventListener('pointerdown', e => {
-    if (farbFeld.hidden || farbFeld.contains(e.target) || leiste.contains(e.target)) return;
+    if (!feldOffen || FELDER[feldOffen][0].contains(e.target) || leiste.contains(e.target)) return;
     feldZu();
     if (e.target === flaeche) { e.stopPropagation(); if (e.pointerType !== 'touch') e.preventDefault(); }
   }, true);
-  function umfaerben(f) {                    // Kopien mit der neuen Farbe ersetzen die Striche (siehe anfassen)
+  function umfaerben(f) {
+    aendern(s => (s.farbe !== f && !(s.marker && f === '#ffffff') ? {...s, farbe: f} : null));
+  }
+  const dickeVon = (s, i) => DICKEN[s.marker ? 'marker' : 'stift'][i] / 1600;   // relativ, wie strich.breite
+  const stufe = s => [0, 1, 2].find(i => Math.abs(s.breite - dickeVon(s, i)) < 1e-6) ?? -1;
+  function verdicken(i) {
+    aendern(s => (stufe(s) !== i ? {...s, breite: dickeVon(s, i)} : null));
+  }
+  function aendern(kopie) {                  // Kopien (kopie(s), null: bleibt) ersetzen die Striche (siehe anfassen)
     if (!lasso || !lasso.auswahl) return;
     const neu = new Map();
-    lasso.auswahl.forEach(s => { if (s.farbe !== f && !(s.marker && f === '#ffffff')) neu.set(s, {...s, farbe: f}); });
+    lasso.auswahl.forEach(s => { const k = kopie(s); if (k) neu.set(s, k); });
     if (!neu.size) return;
     const vorher = striche();
     merken(vorher);
@@ -2928,6 +2968,11 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
       b.setAttribute('aria-pressed', String(b.dataset.farbe === eine));
       b.disabled = nurMarker && b.dataset.farbe === '#ffffff';    // weisser Textmarker waere unsichtbar
     });
+    const stufen = new Set(lasso.auswahl.map(stufe)), st = stufen.size === 1 ? [...stufen][0] : -1;
+    dickeKnopf.title = st >= 0 ? `Strichdicke: ${DICKE_NAMEN[st]} (ändern)` : 'Strichdicke ändern';
+    dickeKnopf.setAttribute('aria-label', dickeKnopf.title);
+    dickeFeld.style.setProperty('--farbe', eine && !hell(eine) ? eine : '#1b1f24');
+    dickeFeld.querySelectorAll('[data-dicke]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.dicke) === st)));
     leiste.hidden = false;
     // Rechteck um Lasso und ausgewaehlte Striche, px der Folienflaeche
     const v = versatz(), box = [Infinity, Infinity, -Infinity, -Infinity];
@@ -2936,20 +2981,21 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     lasso.pfad.forEach(([x, y]) => dazu(x * W, (y - v) * H, 0));
     lasso.auswahl.forEach(s => s.pkte.forEach(([x, y]) => dazu(x * W, (y - v) * H, s.breite * W / 2)));
     const k = 1 / zoom(), a = sichtbar(), rand = 12 * k;
-    leiste.style.transform = farbFeld.style.transform = `scale(${k})`;
+    leiste.style.transform = farbFeld.style.transform = dickeFeld.style.transform = `scale(${k})`;
     const lw = leiste.offsetWidth * k, lh = leiste.offsetHeight * k;
     let top = box[3] + rand;
     if (top + lh > a.y1 - rand) { top = box[1] - rand - lh; if (top < a.y0 + rand) top = a.y1 - rand - lh; }
     const left = Math.max(a.x0 + rand, Math.min(a.x1 - rand - lw, (box[0] + box[2]) / 2 - lw / 2));
     leiste.style.left = left + 'px'; leiste.style.top = top + 'px';
-    if (farbFeld.hidden) return;
-    // Feld unter der Leiste (kein Platz: darueber), mittig unter dem Farbknopf, im sichtbaren Ausschnitt
-    const fw = farbFeld.offsetWidth * k, fh = farbFeld.offsetHeight * k, abst = 8 * k;
-    const mitte = left + (farbKnopf.offsetLeft + farbKnopf.offsetWidth / 2) * k;
+    if (!feldOffen) return;
+    // Feld unter der Leiste (kein Platz: darueber), mittig unter seinem Knopf, im sichtbaren Ausschnitt
+    const [feld, fk] = FELDER[feldOffen];
+    const fw = feld.offsetWidth * k, fh = feld.offsetHeight * k, abst = 8 * k;
+    const mitte = left + (fk.offsetLeft + fk.offsetWidth / 2) * k;
     let ftop = top + lh + abst;
     if (ftop + fh > a.y1 - abst && top - abst - fh >= a.y0) ftop = top - abst - fh;
-    farbFeld.style.left = Math.max(a.x0 + abst, Math.min(a.x1 - abst - fw, mitte - fw / 2)) + 'px';
-    farbFeld.style.top = ftop + 'px';
+    feld.style.left = Math.max(a.x0 + abst, Math.min(a.x1 - abst - fw, mitte - fw / 2)) + 'px';
+    feld.style.top = ftop + 'px';
   }
 
   // iPad: Vollbild waehrend des Schreibens verlassen und danach wiederherstellen (wie beim Laser, siehe dort)
@@ -2986,6 +3032,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   window.TafelStift = {schalten, an: () => an, malen: () => malen(), striche: () => striche().length, rueckgaengig, wiederholen,
     werkzeug: () => werkzeug, auswahl: () => (lasso && lasso.auswahl ? lasso.auswahl.length : 0),
     breite: () => striche().length ? striche()[striche().length - 1].breite * 1600 : null,
+    breiten: () => striche().map(s => Math.round(s.breite * 16e4) / 100),   // fuer Tests: alle Striche, px bei 1600
     // fuer Tests: Punkte des letzten Strichs in px der Folie
     punkte: () => striche().length ? striche()[striche().length - 1].pkte.map(([x, y]) => [x * W, y * H]) : null,
     // fuer Tests: Lineal der aktuellen Folie (x, y: Mitte des Bands in px wie getBoundingClientRect; winkel 0-180 Grad;
@@ -3451,7 +3498,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     else if ((e.key === 'm' || e.key === 'M') && an) waehlen('marker');
     else if ((e.key === 'Delete' || e.key === 'Backspace') && an && lasso && lasso.auswahl) { e.preventDefault(); auswahlLoeschen(); }
     else if (e.key === 'Escape' && an) {     // erst das Farbfeld zu, dann die Auswahl weg, dann der Stift aus
-      if (!farbFeld.hidden) feldZu(); else if (einfuegenBei) einfuegenZu(); else if (lasso) abwaehlen(); else schalten(false);
+      if (feldOffen) feldZu(); else if (einfuegenBei) einfuegenZu(); else if (lasso) abwaehlen(); else schalten(false);
     }
   });
   document.addEventListener('tafel-folie', () => { strich = null; lasso = null; linie = null; geste = null; einfuegenZu(); malen(); verlaufKnoepfe(); markieren(); });
@@ -3625,7 +3672,7 @@ document.querySelectorAll('.blatt-texte').forEach(box => {
   const vv = window.visualViewport;
   const herausgezoomt = () => !vv || vv.scale < 1.01;
   const sanft = matchMedia('(prefers-reduced-motion: reduce)');
-  const SPERRE = '.folien-kopf, .folien-werkzeuge, .auswahl-leiste, .auswahl-farben, .blatt-texte, button, a[href], input, select, textarea, audio,'
+  const SPERRE = '.folien-kopf, .folien-werkzeuge, .auswahl-leiste, .auswahl-feld, .blatt-texte, button, a[href], input, select, textarea, audio,'
     + ' [draggable=true], [contenteditable]:not([contenteditable=false]), canvas:not(.stift-flaeche):not(.marker-flaeche)';
   // Darf ein Wischen, das hier beginnt, blaettern? Nicht, wo ein Element waagrechtes Ziehen selbst uebernimmt
   // (touch-action ohne pan-x, z. B. "none" bei Puzzleteilen, die per Pointer-Events gezogen werden), und nicht auf der
