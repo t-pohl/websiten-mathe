@@ -1,5 +1,5 @@
 {
- "version": "4921810d376a0b06",
+ "version": "5afaeb26b11d9594",
  "dateien": [
   {
    "url": "",
@@ -21,8 +21,8 @@
   },
   {
    "url": "8/terme/terme-2026-12-03/",
-   "hash": "5b9a41bf02951b83",
-   "bytes": 757780,
+   "hash": "11e003e2f0f17410",
+   "bytes": 769699,
    "art": "seite"
   },
   {
@@ -63,8 +63,8 @@
   },
   {
    "url": "stil.css",
-   "hash": "d22fa05aeecaca6a",
-   "bytes": 5886,
+   "hash": "52f5d627a6d6d5d1",
+   "bytes": 6229,
    "art": "datei"
   }
  ]
