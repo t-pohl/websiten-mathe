@@ -1442,6 +1442,11 @@ body.folien-modus { display: flex; flex-direction: column; background: #f7f8fa; 
 .folie-bild .bild-rahmen { flex: 1 1 0; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
 .folie-bild img { width: 100%; height: 100%; object-fit: contain; }
 .folie-bild figcaption { flex: none; font-size: clamp(1rem, 1.6vw, 1.7rem); color: #4a5a63; }
+/* Links im Text ([Text](URL), nackte Adressen): oeffnen in einem neuen Tab; ein Finger-Tipp folgt ihnen auch bei Stift
+   oder Laser an (tinte/link.js). Lange Adressen duerfen umbrechen. */
+.folie a.folie-link { color: #1d4ed8; text-decoration: underline; text-decoration-thickness: .08em; text-underline-offset: .15em;
+  overflow-wrap: anywhere; -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) { .folie a.folie-link:hover { color: #1e40af; text-decoration-thickness: .12em; } }
 
 /* --- Simulation: Graph so gross wie moeglich, Leiste darunter --- */
 .folie-sim > .content-block { padding: 1vh 1.5vw; }
@@ -1817,6 +1822,9 @@ body.laser-an .folien-werkzeuge .folien-export { position: relative; z-index: 30
 .blatt-seitenende::after { right: .15rem; }
 .blatt-seitenende span { position: absolute; right: .2rem; bottom: 3px; font: 600 .62rem/1 'Segoe UI', system-ui, sans-serif;
   color: rgba(15, 61, 74, .55); letter-spacing: .02em; }
+/* --- Links (link.js): ein Finger-Tipp folgt ihnen auch bei Stift oder Laser an; der angetippte Link leuchtet kurz auf --- */
+.tafel-link-tipp { outline: 3px solid rgba(37, 99, 235, .55); outline-offset: 2px; background-color: rgba(37, 99, 235, .14);
+  border-radius: 3px; }
 /* == tafelbild-werkzeug: stile ende == */
 
   </style>
@@ -3890,6 +3898,66 @@ document.querySelectorAll('.blatt-texte').forEach(box => {
   window.TafelWischen = {wischbar, blaettern: r => blaettern(r)};   // wischbar: fuer den Test; blaettern: Pfeile der Reiterleiste
 }());
 
+/* --- Links antippen: Ein kurzer Finger-Tipp auf einen Link folgt ihm, auch wenn Stift oder Laser an sind. Deren
+       Flaechen liegen dann ueber der Seite und fangen alles ab; wie in Goodnotes schreiben und zeigen dort nur Pencil
+       und Maus (auch ueber einem Link), Finger nie - darum gehoert ihr kurzer Tipp dem Link darunter. Ohne Stift und
+       Laser tippt der Finger den Link selbst an (Browser), dafuer braucht es dieses Modul nicht.
+       Ein Link ist a[href] (Tafelbild: [Text](URL) im Text, Ziel ein neuer Tab) oder ein Element mit data-tafel-link,
+       dessen click der Wirt behandelt (myNotes: Sprung auf eine Seite im selben PDF). Getroffen ist nur, was oben
+       liegt: Liegt ueber dem Link etwas anderes (Knopf, Banner), passiert nichts.
+       Ein Tipp: ein Finger, hoechstens TIPP_PX bewegt, hoechstens TIPP_MS lang, kein anderer Handler hat die Geste
+       (Lineal: touchstart mit preventDefault). Gefolgt wird im touchend: Das ist eine Nutzergeste, ein neuer Tab darf
+       sich oeffnen. Der angetippte Link leuchtet kurz auf (tinte.css, .tafel-link-tipp). --- */
+(function () {
+  'use strict';
+  const FLAECHEN = '.stift-flaeche, .laser-flaeche';
+  const LINK = 'a[href], [data-tafel-link]';
+  const TIPP_PX = 10, TIPP_MS = 600, LEUCHTEN_MS = 400;
+  let tipp = null;
+
+  // Oberstes Element unter dem Punkt ausser den Flaechen von Stift und Laser - ist es (in) ein(em) Link?
+  function linkUnter(x, y) {
+    for (const el of document.elementsFromPoint(x, y)) {
+      if (el.matches(FLAECHEN)) continue;
+      return el.closest(LINK);
+    }
+    return null;
+  }
+
+  function folgen(a) {
+    a.classList.add('tafel-link-tipp');
+    setTimeout(() => a.classList.remove('tafel-link-tipp'), LEUCHTEN_MS);
+    a.click();
+  }
+
+  const finger = (liste, id) => [...liste].find(t => t.identifier === id);
+  document.addEventListener('touchstart', e => {
+    const t = e.touches[0], ziel = e.target;
+    tipp = e.touches.length === 1 && !e.defaultPrevented && t.touchType !== 'stylus'
+      && ziel instanceof Element && ziel.matches(FLAECHEN)
+      ? {id: t.identifier, x: t.clientX, y: t.clientY, zeit: e.timeStamp} : null;
+  }, {passive: true});
+  document.addEventListener('touchmove', e => {
+    if (!tipp) return;
+    const t = finger(e.touches, tipp.id);
+    if (e.touches.length !== 1 || !t || Math.hypot(t.clientX - tipp.x, t.clientY - tipp.y) > TIPP_PX) tipp = null;
+  }, {passive: true});
+  document.addEventListener('touchend', e => {
+    const t = tipp;
+    tipp = null;
+    if (!t || e.touches.length || e.timeStamp - t.zeit > TIPP_MS) return;
+    const c = finger(e.changedTouches, t.id);
+    if (!c || Math.hypot(c.clientX - t.x, c.clientY - t.y) > TIPP_PX) return;
+    const a = linkUnter(c.clientX, c.clientY);
+    if (!a) return;
+    if (e.cancelable) e.preventDefault();          // kein nachgestellter Klick auf die Flaeche
+    folgen(a);
+  }, {passive: false});
+  document.addEventListener('touchcancel', () => { tipp = null; });
+
+  window.TafelLink = {unter: linkUnter};            // fuer Tests: welcher Link liegt an (x, y)?
+}());
+
 /* --- Plus-Knopf (TafelPlus): Ein Tipp oeffnet ein kleines Menue unter dem Knopf mit "Querformat" und "Hochformat";
        die Wahl fuegt nach der aktuellen Seite eine karierte Seite in diesem Format ein (TafelFolien.einfuegen({format})).
        Tafelbild: tmp-Folie (quer: Seiten so hoch wie der Folienbereich, hoch: A4 hoch ueber die Breite);
@@ -4942,25 +5010,47 @@ window.TafelSchrift = (function () {
       if (!b) return;
       if (b.classList.contains('schrift-einrichten')) einrichten();
       else if (b.classList.contains('schrift-zurueck')) X.wahl();
-      else if (b.classList.contains('schrift-entfernen')) {
-        code = null; nas = 'unbekannt'; localStorage.removeItem(SPEICHER); clearTimeout(uhr); X.wahl();
-      } else if (b.classList.contains('schrift-speichern')) {
-        const neu = lesen(dialog.querySelector('.schrift-code').value);
-        if (!neu) { einrichten('Das ist kein Einrichtungs-Code (er beginnt mit https:// und endet mit # und dem Schlüssel).'); return; }
+      else if (b.classList.contains('schrift-entfernen')) { await setzen(null); X.wahl(); } else if (b.classList.contains('schrift-speichern')) {
+        const text = dialog.querySelector('.schrift-code').value;
+        if (!lesen(text)) { einrichten(MELDUNG.ungueltig); return; }
         b.disabled = true; b.textContent = 'Prüfe …';
-        const z = await pruefen(neu);
-        if (z === 'falsch') { einrichten('Dieser Code gilt nicht (mehr). Auf der Seite Handschrift-Erkennung den aktuellen kopieren.'); return; }
-        code = neu; nas = z === 'ok' ? 'ok' : 'unbekannt'; pauseBis = 0;
-        try { localStorage.setItem(SPEICHER, JSON.stringify(code)); } catch (_) { /* privater Modus: nur fuer diese Sitzung */ }
+        const z = await setzen(text);
+        if (z === 'falsch') { einrichten(MELDUNG.falsch); return; }
         X.wahl();
-        planen(RUHE);
       }
     });
   }
   planen(RUHE);
 
-  return {zeilen, fingerabdruck, rendern, lesen, nachholen, texte, sichern, laden, zeile,
-    eingerichtet: () => Boolean(code), zustand: () => nas, ergebnisse: f => [...(ergebnisse.get(f) || [])]};
+  /* --- Einrichten von aussen (myNotes: Einstellungen der Startseite) --- */
+  const MELDUNG = {ungueltig: 'Das ist kein Einrichtungs-Code (er beginnt mit https:// und endet mit # und dem Schlüssel).',
+    falsch: 'Dieser Code gilt nicht (mehr). Auf der Seite Handschrift-Erkennung den aktuellen kopieren.'};
+  // Code pruefen und speichern (null: entfernen). -> 'ok' | 'bereit' | 'aus' (gespeichert; der Server kann spaeter
+  // erreichbar sein), 'falsch' | 'ungueltig' (nicht gespeichert), 'entfernt'. Ereignis 'tafel-geraetecode', wenn
+  // sich der Code geaendert hat (myNotes: die Sicherung nutzt denselben Code)
+  const gewechselt = () => document.dispatchEvent(new CustomEvent('tafel-geraetecode'));
+  async function setzen(text) {
+    if (text === null) {
+      code = null; nas = 'unbekannt'; clearTimeout(uhr);
+      try { localStorage.removeItem(SPEICHER); } catch (_) { /* privater Modus */ }
+      gewechselt();
+      return 'entfernt';
+    }
+    const neu = lesen(text);
+    if (!neu) return 'ungueltig';
+    const z = await pruefen(neu);
+    if (z === 'falsch') return z;
+    code = neu; nas = z === 'ok' ? 'ok' : 'unbekannt'; pauseBis = 0;
+    try { localStorage.setItem(SPEICHER, JSON.stringify(code)); } catch (_) { /* privater Modus: nur fuer diese Sitzung */ }
+    planen(RUHE);
+    gewechselt();
+    return z;
+  }
+
+  return {zeilen, fingerabdruck, rendern, lesen, nachholen, texte, sichern, laden, zeile, setzen, MELDUNG,
+    pruefen: () => (code ? pruefen() : Promise.resolve('keiner')),
+    eingerichtet: () => Boolean(code), zustand: () => nas, ergebnisse: f => [...(ergebnisse.get(f) || [])],
+    zugang: () => (code ? {basis: code.basis, schluessel: code.schluessel} : null)};   // fuer andere Dienste des NAS
 }());
 /* == tafelbild-werkzeug: skripte ende == */
 
