@@ -260,7 +260,8 @@
 
   // Tafelbilder merken sich Stiftschrift, tmp-Folien und die zuletzt gezeigte Folie auf dem Geraet (IndexedDB, siehe
   // TafelSpeicher in tafelbild_via_claude/skill/folien/folien.js). Aufbau hier genauso - nur gemeinsam aendern.
-  // Alle Sites liegen auf derselben Domain und teilen sich die Datenbank; Schluessel ist der Pfad der Seite.
+  // Alle Sites liegen auf derselben Domain und teilen sich die Datenbank; Schluessel ist der Pfad der Seite
+  // (eingefuegte Bilder: [Pfad, id] in voll, gehen mit ihrem Tafelbild).
   // Der Knopf sitzt neben dem Link (nicht darin: ein Knopf in einem Link waere ungueltig) in einer Huelle um die Kachel.
   // Erster Tipp: "Wirklich löschen?" (rot), zweiter Tipp innerhalb von 3 s loescht; sonst zurueck.
   function notizenDb() {
@@ -282,7 +283,9 @@
     tx.objectStore('kurz').openCursor().onsuccess = e => {
       const c = e.target.result;
       if (!c) return;
-      if (!(c.value && c.value.zeit > grenze)) { c.delete(); tx.objectStore('voll').delete(c.key); }   // abgelaufen
+      if (!(c.value && c.value.zeit > grenze)) {                          // abgelaufen, samt Bildern
+        c.delete(); tx.objectStore('voll').delete(c.key); tx.objectStore('voll').delete(IDBKeyRange.bound([c.key], [c.key, []]));
+      }
       else if (c.value.striche || c.value.tmp) da.set(c.key, c.value);
       c.continue();
     };
@@ -327,6 +330,7 @@
       const tx = db.transaction(['kurz', 'voll'], 'readwrite');
       tx.objectStore('kurz').delete(pfad(a.href));
       tx.objectStore('voll').delete(pfad(a.href));
+      tx.objectStore('voll').delete(IDBKeyRange.bound([pfad(a.href)], [pfad(a.href), []]));   // seine Bilder
       tx.oncomplete = () => k.remove();
       tx.onerror = tx.onabort = () => { k.disabled = false; k.textContent = 'Löschen fehlgeschlagen'; };
     });

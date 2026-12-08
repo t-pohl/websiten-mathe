@@ -1,5 +1,5 @@
 {
- "version": "998b68866fbc37a8",
+ "version": "acc78fb453aeea2e",
  "dateien": [
   {
    "url": "",
@@ -21,8 +21,8 @@
   },
   {
    "url": "8/terme/terme-2026-12-03/",
-   "hash": "ced8bb8c89f71b11",
-   "bytes": 774634,
+   "hash": "58280dd6bd9480c9",
+   "bytes": 802268,
    "art": "seite"
   },
   {
@@ -57,8 +57,8 @@
   },
   {
    "url": "offline.js",
-   "hash": "4e5887d9053ef583",
-   "bytes": 20303,
+   "hash": "4d1b035ef406bdcb",
+   "bytes": 20609,
    "art": "datei"
   },
   {
