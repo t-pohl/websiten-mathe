@@ -1507,8 +1507,8 @@ body.folien-modus { display: flex; flex-direction: column; background: #f7f8fa; 
 .block-eigen > .sim-titel { flex: none; font-size: clamp(1.3rem, 2.4vw, 2.6rem); color: #0f3d4a; margin-bottom: .5vh; }
 
 /* --- Blatt (art "blatt"): weisses Papier wie in Goodnotes zum Beschreiben mit dem Stift.
-       Kaestchengroesse waechst mit der Fensterbreite (an der Tafel etwa 40 Kaestchen ueber die Breite). --- */
-.folie-blatt { padding: 1vh 1vw 1.2vh; overflow-y: auto; overflow-x: hidden;
+       Kaestchengroesse waechst mit der Fensterbreite: quer 36 Kaestchen ueber das Blatt, hoch 26 (wie myNotes). --- */
+.folie-blatt { padding: 1vh 1vw 1.2vh; overflow-y: auto; overflow-x: hidden; container-type: inline-size;
   /* Scrollleiste unsichtbar, bis gescrollt ist; Platz bleibt reserviert, damit nichts springt */
   scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: transparent transparent; }
 .folie-blatt.gescrollt { scrollbar-color: #8fa6b3 transparent; }
@@ -1521,9 +1521,11 @@ body.folien-modus { display: flex; flex-direction: column; background: #f7f8fa; 
    drei Seiten A4 hoch ueber die Breite des Folienbereichs (--seite-hoch setzt folien.js; 2.2vh = Polster oben/unten) */
 .folie-blatt > .blatt { height: 300%; }
 .folie-blatt.blatt-hoch > .blatt { height: calc(3 * var(--seite-hoch, 141.4vw) - 2.2vh); }
-/* Ein Kaestchen = 1 cm am Lineal = 1/32 der Folienbreite (--cm setzt tinte/stift.js aus der Breite von main.folien,
-   ohne Skript die Fensterbreite). Das Blatt ist so etwa 31 Kaestchen breit. */
-.folie-blatt > .blatt { --kaestchen: var(--cm, calc(100vw / 32)); background-color: #fff; border-radius: 4px;
+.folie-blatt.blatt-hoch > .blatt { --kaestchen: calc(100cqw / 26); }
+/* Ein Kaestchen = 1 cm am Lineal: das Blatt (so breit wie die Folie ohne Innenabstand und Scrollleiste, 100cqw) ist
+   quer 36 Kaestchen breit, im Hochformat 26 - wie die Seiten in myNotes. cmBreite (folien.js) rechnet das Lineal
+   genauso aus der Breite des Blatts. */
+.folie-blatt > .blatt { --kaestchen: calc(100cqw / 36); background-color: #fff; border-radius: 4px;
   box-shadow: 0 1px 3px rgba(15, 61, 74, .18), 0 6px 18px rgba(15, 61, 74, .08); }
 /* Muster als repeating-linear-gradient ueber das ganze Blatt, nicht als Kachel (background-size): Safari rundet die
    Kachel auf ganze Geraetepixel (iPad: 33,75 px x 2 = 67,5 -> 67), der Fehler summierte sich nach aussen (nach 15 cm
@@ -1616,7 +1618,7 @@ body.folien-modus { display: flex; flex-direction: column; background: #f7f8fa; 
 body.stift-an .blatt-seitenende { display: block; }
 
 /* ===== tinte: Kopfzeile, Stift, Laser, Export-Dialog (gemeinsam fuer Tafelbilder und myNotes, siehe tinte/README.md).
-   Groessen in rem/vw wie im Tafelbild; der Wirt setzt nur --cm (TafelStift) und gestaltet seine Seiten selbst. ===== */
+   Groessen in rem/vw wie im Tafelbild; der Wirt gestaltet seine Seiten selbst. ===== */
 
 /* --- Kopfzeile: Reiter links (scrollen bei vielen Folien), Werkzeuge immer oben rechts.
    Feste Hoehe: Die Folie darunter springt nie, egal was in der Kopfzeile ein- oder ausgeblendet wird (Stift-Leiste
@@ -2196,7 +2198,9 @@ window.TafelReiter = function (leiste, optionen) {
        Folienbereich; auf Blaettern um den Scrollversatz nach oben verschoben, damit die Schrift mit dem Papier wandert
        (dieselben Koordinaten wie vor dem Vertrag: gemerkte Notizen bleiben gueltig). Blaetter im Hochformat: hoehe
        ist eine A4-Seite ueber die Breite (seitenHoehe), y zaehlt also in Seiten.
-     cmBreite(f): so viele cm am Lineal ist der Rahmen breit (Folie: 32, ein Kaestchen der Blatt-Folien = 1 cm).
+     cmBreite(f): so viele cm am Lineal ist der Rahmen breit: ein Kaestchen der Blatt-Folien = 1 cm, das Blatt ist quer
+       36 Kaestchen breit, im Hochformat 26 (folien.css, wie myNotes); der Rahmen ist etwas breiter als das Blatt.
+       Folien ohne Blatt: 36 ueber den Folienbereich.
      scroller(): die aktive Folie, wenn sie scrollt (Blatt), sonst null. */
   const bereich = document.querySelector('main.folien');
   // Hoehe einer Seite (PDF-Export, Marken der Seitenenden) in px: Blatt im Hochformat A4 hoch ueber die Breite des
@@ -2211,10 +2215,15 @@ window.TafelReiter = function (leiste, optionen) {
     const r = bereich.getBoundingClientRect(), blatt = f && f.classList.contains('folie-blatt');
     return {links: r.left, oben: r.top - (blatt ? f.scrollTop : 0), breite: bereich.clientWidth || 1, hoehe: seitenHoehe(f) || 1};
   }
+  function cmBreite(f) {
+    const n = f && f.classList.contains('blatt-hoch') ? 26 : 36;
+    const bl = f && f.querySelector(':scope > .blatt'), b = bl ? bl.getBoundingClientRect().width : 0;
+    return b > 0 ? n * (bereich.clientWidth || 1) / b : n;
+  }
   const scroller = () => (folien[aktuell] && folien[aktuell].classList.contains('folie-blatt') ? folien[aktuell] : null);
   window.TafelFolien = {zeige, einfuegen, aktuell: () => aktuell, folie: () => folien[aktuell], anzahl: () => folien.length,
     folien: () => folien.slice(), titel: f => (reiter[folien.indexOf(f)] || {}).textContent,
-    basis, cmBreite: () => 32, scroller, seitenHoehe,
+    basis, cmBreite, scroller, seitenHoehe,
     // so viele Seitenhoehen ist die Folie hoch (Blatt: scrollt ueber mehrere; TafelStift.bildEinfuegen)
     laenge: f => (f && f.classList.contains('folie-blatt') ? Math.max(1, f.scrollHeight / (seitenHoehe(f) || 1)) : 1)};
 
@@ -2583,7 +2592,8 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     return `rgb(${k.map(c => Math.round(255 - MARKER_DECKUNG * (255 - c))).join(',')})`;
   };
   // Dicken: Stift = Linienbreite, Radierer = Radius, Marker = Linienbreite (= Durchmesser des Radierers),
-  // jeweils in Einheiten: 1600 auf 32 cm am Lineal (Tafelbild: px bei 1600 px Folienbreite, wachsen mit dem Fenster)
+  // jeweils in Einheiten: LINEAL_CM (50) je cm am Lineal, ein cm ist ein Kaestchen (quer 36, hoch 26 ueber das Blatt
+  // bzw. die Seite): die Dicken wachsen mit den Kaestchen
   const DICKEN = {stift: [3, 5, 9], radierer: [8, 18, 36], marker: [16, 36, 72]};
   const dicke = {stift: 1, radierer: 1, marker: 1};   // gewaehlte Stufe je Werkzeug (0 duenn, 1 mittel, 2 dick)
   let an = false, farbe = FARBEN[0][1], werkzeug = 'stift', strich = null, zeiger = null;
@@ -2711,7 +2721,6 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     markerFlaeche.width = Math.round(W * mr); markerFlaeche.height = Math.round(H * mr);
     markerEbenen.forEach(markerGroesse);
     br = r; bildGroesse();
-    bereich.style.setProperty('--cm', rahmen().cm + 'px');   // Kaestchen der Blatt-Folien = 1 cm am Lineal
     malen();
   }
   function stil(ctx, s, R) {
@@ -3355,7 +3364,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
      Zeichenflaechen: Ein Punkt [x, y] (relativ) liegt bei [x0 + x * w, y0 + y * h], eine Strichbreite b ist b * w px.
      Tafelbild: der Folienbereich; auf Blatt-Folien (scrollen nach unten, bis 3 x) um den Scrollversatz verschoben,
      damit die Schrift mit dem karierten Papier wandert. myNotes: die PDF-Seite. bl, bo: Ursprung in Client-px.
-     cm: px je cm am Lineal; e: px je Einheit der DICKEN (1600 Einheiten auf 32 cm, siehe LINEAL_CM). */
+     cm: px je cm am Lineal (= ein Kaestchen); e: px je Einheit der DICKEN (LINEAL_CM Einheiten je cm). */
   const einheiten = () => LINEAL_CM * window.TafelFolien.cmBreite(folie());   // Einheiten der DICKEN auf Rahmenbreite
   function rahmen() {
     const b = window.TafelFolien.basis(folie()), r = bereich.getBoundingClientRect(), w = b.breite || 1;
@@ -3470,9 +3479,9 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   /* Lineal wie in Goodnotes: ein durchscheinendes Band (laenger als die Folie), Strichskala an beiden Kanten (mm, 5 mm,
      cm), cm-Zahlen von der 0 in der Mitte aus, dort ein Kreis mit dem Winkel (ganzzahlig, 0-180 Grad, gegen den
      Uhrzeigersinn, kein Einrasten). Knopf in der Leiste schaltet es je Folie an/aus.
-     Massstab: 1 cm = LINEAL_CM Einheiten der DICKEN; wie viele cm der Rahmen breit ist, sagt der Wirt (cmBreite:
-     Tafelbild 32, also 1600 Einheiten; myNotes die echte Seitenbreite). Eine Strecke misst auf iPad, Beamer und im PDF
-     gleich viel; beim Hineinzoomen waechst die Skala mit. Das Band bleibt auf
+     Massstab: 1 cm = ein Kaestchen = LINEAL_CM Einheiten der DICKEN; wie viele cm der Rahmen breit ist, sagt der
+     Wirt (cmBreite: Seiten und Blaetter quer 36 Kaestchen breit, hoch 26 - nicht die echte Groesse eines PDFs). Eine
+     Strecke misst auf iPad, Beamer und im PDF gleich viel; beim Hineinzoomen waechst die Skala mit. Das Band bleibt auf
      dem Bildschirm LINEAL_PX dick (wie in Goodnotes), darum ist alles Uebrige in Bildschirm-px / zoom().
      Je Folie (Map am Folien-Element wie seiten): an/aus, Mitte (relativ zum Rahmen wie die Striche) und Winkel.
      Stift aus: unsichtbar und ohne Wirkung. Nicht im TafelSpeicher (dessen Format teilt sich mit offline.js) und nicht
@@ -5022,6 +5031,7 @@ window.TafelExport = (function () {
       [...f.children].forEach((c, i) => { if (c.classList.contains('blatt')) kopie.children[i].style.height = c.offsetHeight + 'px'; });
     }
     zustand(f, kopie);
+    kaestchenFest(f, kopie);
     musterStreifen(f, kopie);                            // nach zustand: das paart Original und Kopie nach Reihenfolge
     kopie.querySelectorAll('script, .blatt-seitenende').forEach(x => x.remove());
     if (k) { kopie.style.overflow = 'hidden'; [...kopie.children].forEach(c => { c.style.transform = `translateY(${-k * PH}px)`; }); }
@@ -5066,32 +5076,50 @@ window.TafelExport = (function () {
     const blob = await new Promise((ok, f_) => c.toBlob(b => (b ? ok(b) : f_(new Error('Bild nicht erzeugt'))), 'image/jpeg', JPEG));
     return {daten: new Uint8Array(await blob.arrayBuffer()), breite: c.width, hoehe: c.height};
   }
-  // WebKit (Safari) malt einen Verlauf im foreignObject nicht, wenn sein Bild hoeher als ~2000 px ist - die Karos
-  // und Linien der Blaetter (300 % hoch, im Hochformat noch mehr) fehlten im PDF. In der Kopie uebernehmen darum
-  // Streifen von knapp 1000 px das Muster, jeder ganze Raster hoch (--raster, folien.css): die Linien laufen durch.
-  // Jeder Streifen reicht 2 px in den naechsten (dort ist sein Muster durchsichtig) - die Linie am Ende eines Streifens
-  // lag sonst genau an seiner Kante und fehlte in WebKit je nach Lage im Bild.
-  function musterStreifen(f, kopie) {
+  // Kaestchen der Blaetter in der Kopie in px wie am Bildschirm: folien.css rechnet sie aus der Breite der Folie
+  // (100cqw / 36 bzw. / 26), die Kopie im foreignObject ist aber anders breit (Scrollleiste, overflow: hidden ab Seite 2).
+  function kaestchenFest(f, kopie) {
     [...f.children].forEach((c, i) => {
-      const st = getComputedStyle(c), hoehe = c.offsetHeight;
-      if (!c.classList.contains('blatt') || st.backgroundImage === 'none' || hoehe <= 1000) return;
+      if (!c.classList.contains('blatt')) return;
       const probe = document.createElement('div');
-      probe.style.cssText = 'position: absolute; visibility: hidden; height: var(--raster, 0px)';
+      probe.style.cssText = 'position: absolute; visibility: hidden; width: var(--kaestchen, 0px)';
       c.appendChild(probe);
-      const p = probe.getBoundingClientRect().height;
+      const k = probe.getBoundingClientRect().width;
       probe.remove();
-      if (!(p > 1)) return;
-      const h = p * Math.max(1, Math.floor(1000 / p)), d = kopie.children[i];
-      d.style.backgroundImage = 'none'; d.style.zIndex = '0';         // eigener Stapel: Streifen unter dem Inhalt
-      const streifen = [];
-      for (let t = 0; t < hoehe - .5; t += h) {
-        const s = document.createElement('div');
-        s.style.cssText = `position: absolute; left: 0; right: 0; top: ${t}px; height: ${Math.min(h + 2, hoehe - t)}px; ` +
-          `z-index: -1; pointer-events: none; background-image: ${st.backgroundImage}; ` +
-          `background-size: ${st.backgroundSize}; background-position: ${st.backgroundPosition}`;
-        streifen.push(s);
-      }
-      d.prepend(...streifen);
+      if (k > 0) kopie.children[i].style.setProperty('--kaestchen', k + 'px');
+    });
+  }
+  // Karos und Linien der Blaetter in der Kopie als SVG mit einzelnen Linien statt als Verlauf (folien.css): WebKit
+  // (Safari) malte die Verlaeufe im foreignObject nicht zuverlaessig - ueber ~2000 px hoch gar nicht, und von den
+  // senkrechten Linien eines wiederholten Verlaufs mit krummer Breite (32,1 px) nur einzelne Gruppen. Lage wie dort:
+  // jede Linie 1 px am Ende ihres Kaestchens bzw. Rasters, keine am oberen und linken Rand; Farbe #c5d6e3.
+  function musterStreifen(f, kopie) {
+    const NS = 'http://www.w3.org/2000/svg', z = P.zahl;
+    [...f.children].forEach((c, i) => {
+      const kariert = c.classList.contains('blatt-kariert'), liniert = c.classList.contains('blatt-liniert');
+      if (!c.classList.contains('blatt') || !(kariert || liniert)) return;
+      const messen = v => {
+        const probe = document.createElement('div');
+        probe.style.cssText = `position: absolute; visibility: hidden; width: var(${v}, 0px)`;
+        c.appendChild(probe);
+        const x = probe.getBoundingClientRect().width;
+        probe.remove();
+        return x;
+      };
+      const k = messen('--kaestchen'), r = messen('--raster'), w = c.clientWidth, h = c.clientHeight;
+      if (!(k > 1 && r > 1)) return;
+      let pfad = '';
+      if (kariert) for (let x = k; x <= w + .01; x += k) pfad += `M${z(x - .5)} 0V${z(h)}`;
+      for (let y = r; y <= h + .01; y += r) pfad += `M0 ${z(y - .5)}H${z(w)}`;
+      const svg = document.createElementNS(NS, 'svg'), weg = document.createElementNS(NS, 'path');
+      svg.setAttribute('width', w); svg.setAttribute('height', h);
+      svg.style.cssText = 'position: absolute; left: 0; top: 0; z-index: -1; pointer-events: none; overflow: visible';
+      weg.setAttribute('d', pfad); weg.setAttribute('fill', 'none'); weg.setAttribute('stroke', '#c5d6e3');
+      weg.setAttribute('stroke-width', '1');
+      svg.appendChild(weg);
+      const d = kopie.children[i];
+      d.style.backgroundImage = 'none'; d.style.zIndex = '0';         // eigener Stapel: Linien unter dem Inhalt
+      d.prepend(svg);
     });
   }
   // Was cloneNode nicht mitnimmt: Canvas-Inhalt, Videobild, Eingaben, Auswahl
