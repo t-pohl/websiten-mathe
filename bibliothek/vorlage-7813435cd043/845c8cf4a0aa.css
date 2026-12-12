@@ -1,0 +1,13 @@
+
+    .offline-kopf { background: #0f3d4a; color: #fff; padding: .7rem 1rem; display: flex; flex-wrap: wrap; gap: .4rem 1rem;
+                    align-items: baseline; justify-content: space-between; }
+    .offline-kopf strong { font-size: 1.05rem; }
+    .offline-kopf span { opacity: .85; font-size: .9rem; }
+    .offline-hinweis { background: #fff8e6; border: 1px solid #f0d58c; border-radius: 8px; padding: .6rem .9rem;
+                       margin: 0 0 1rem; font-size: .92rem; }
+    .offline-fuss { text-align: center; padding: 1.2rem 1rem 2rem; color: #5b6b74; font-size: .85rem; }
+    .offline-fuss button { margin-left: .5rem; }
+    .offline-geloest { margin-left: .5rem; }
+    /* Ohne Kapitelliste (offline gibt es nur dieses Kapitel) */
+    .learning-layout { grid-template-columns: 1fr; }
+  

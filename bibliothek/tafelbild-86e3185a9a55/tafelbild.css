@@ -1,0 +1,453 @@
+/* ===== Interaktives Tafelbild: Folienmodus fuers Plenum (tafelbild.py) =====
+   Liegt ueber dem Stylesheet des Lehrbuchs (Vorlage). Alles skaliert mit der Fenstergroesse. */
+html, body.folien-modus { height: 100%; overflow: hidden; }
+/* iPad: keine graue Tipp-Hervorhebung, kein haengendes :hover nach einem Tipp (wie tinte.css): eigene Hover-Regeln
+   nur in @media (hover: hover), die der Knoepfe aus dem Lehrbuch (Vorlage) hier zurueckgesetzt */
+html { -webkit-tap-highlight-color: transparent; }
+@media (hover: none) {
+  .btn:hover { transform: none; }
+  .btn-primary:hover { background: #4a90d9; color: #fff; }
+  .btn-secondary:hover { background: #e2e6ea; color: #333; }
+}
+body.folien-modus { display: flex; flex-direction: column; background: #f7f8fa; }
+
+/* --- Folien fuellen den restlichen Bildschirm, keine Kaesten --- */
+.folien { flex: 1 1 auto; min-height: 0; position: relative; }
+.folie { position: absolute; inset: 0; padding: 1.2vh 1.5vw 1.5vh; display: none; }
+.folie.aktiv { display: flex; }
+.folie > .content-block { flex: 1 1 auto; min-width: 0; margin: 0; display: flex; flex-direction: column;
+  background: transparent; box-shadow: none; border: 0; border-radius: 0; }
+.offline-geloest { display: none !important; }
+
+/* --- Textfolie: gross und mittig; folien.js verkleinert --skala, bis alles passt --- */
+.folie-text > .content-block { justify-content: center; padding: 4vh 6vw; overflow: hidden; }
+.folie-text h2 { font-size: calc(clamp(2rem, 4.6vw, 5rem) * var(--skala, 1)); line-height: 1.15; margin-bottom: 4vh; color: #0f3d4a; }
+.folie-text p, .folie-text li { font-size: calc(clamp(1.3rem, 2.4vw, 2.7rem) * var(--skala, 1)); line-height: 1.45; max-width: 60ch; }
+.folie-text p + p { margin-top: 2vh; }
+.folie-text ul, .folie-text ol { padding-left: 1.4em; }
+.folie-text li + li { margin-top: 1vh; }
+
+/* --- Bildfolie --- */
+.folie-bild > .content-block { align-items: center; justify-content: center; gap: 1.5vh; }
+.folie-bild h2 { font-size: clamp(1.6rem, 3.2vw, 3.4rem); color: #0f3d4a; flex: none; }
+.folie-bild .bild-rahmen { flex: 1 1 0; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+.folie-bild img { width: 100%; height: 100%; object-fit: contain; }
+.folie-bild figcaption { flex: none; font-size: clamp(1rem, 1.6vw, 1.7rem); color: #4a5a63; }
+/* Links im Text ([Text](URL), nackte Adressen): oeffnen in einem neuen Tab; ein Finger-Tipp folgt ihnen auch bei Stift
+   oder Laser an (tinte/link.js). Lange Adressen duerfen umbrechen. */
+.folie a.folie-link { color: #1d4ed8; text-decoration: underline; text-decoration-thickness: .08em; text-underline-offset: .15em;
+  overflow-wrap: anywhere; -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) { .folie a.folie-link:hover { color: #1e40af; text-decoration-thickness: .12em; } }
+
+/* --- Simulation: Graph so gross wie moeglich, Leiste darunter --- */
+.folie-sim > .content-block { padding: 1vh 1.5vw; }
+.folie-sim .sim-titel { flex: none; font-size: clamp(1.3rem, 2.4vw, 2.6rem); color: #0f3d4a; margin-bottom: .5vh; }
+.folie-sim .optimierung { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.folie-sim .opt-werkzeug:empty, .folie-sim .opt-feld:empty { display: none; }
+.folie-sim .opt-werkzeug { flex: none; }
+.folie-zeile { flex: 1 1 0; min-height: 0; display: flex; gap: 2vw; }
+.folie-sim .opt-figur { flex: 1 1 0; min-width: 0; min-height: 0; position: relative; }
+.folie-sim .opt-figur .gsvg { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; margin: 0; }
+/* Ohne Graph (Rucksack, Damen, Affen): das Spielfeld bekommt den Platz. Das Buch zeichnet es in festen Groessen;
+   folien.js legt es in .zoom-inhalt (feste Entwurfsbreite) und vergroessert es per zoom, bis es die Flaeche fuellt. */
+.folie-sim .ohne-graph .opt-feld { flex: 1 1 0; min-width: 0; min-height: 0; overflow: hidden; display: flex;
+  align-items: center; justify-content: center; }
+.zoom-inhalt { flex: none; }
+.zoom-inhalt > .opt-brett, .zoom-inhalt > .opt-affen-brett { margin-left: auto; margin-right: auto; }
+/* Mit Graph: Palette, Anleitung, Eingabefelder wachsen mit der Fensterbreite (--ui-zoom aus folien.js) */
+.folie-sim .mit-graph .opt-feld { flex: none; }
+.folie-sim .mit-graph .opt-feld, .folie-sim .opt-werkzeug { zoom: var(--ui-zoom, 1); }
+.folie-leiste { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: .5rem 1.5rem; padding-top: .6vh; }
+.folie-leiste .opt-stand { margin: 0; font-size: clamp(1.1rem, 1.9vw, 2rem); }
+.folie-leiste .block-actions { margin: 0; }
+.folie-leiste .btn { font-size: clamp(1rem, 1.5vw, 1.5rem); padding: .5em 1.2em; }
+.folie-sim .graph-task-feedback { flex: none; font-size: clamp(1rem, 1.6vw, 1.7rem); }
+.folie-sim .graph-task-feedback .feedback { margin: .5vh 0 0; }
+
+/* --- Beschreibung rechts neben der Simulation, ausblendbar --- */
+.sim-beschreibung { flex: 0 0 28%; align-self: center; padding: 2vh 1.5vw; border-left: 4px solid #f59e0b;
+  font-size: clamp(1.1rem, 1.9vw, 2.1rem); line-height: 1.45; max-height: 100%; overflow: auto; }
+.sim-beschreibung h2 { font-size: 1.25em; line-height: 1.2; margin-bottom: 1.5vh; color: #0f3d4a; }
+.sim-beschreibung p + p { margin-top: 1.2vh; }
+.sim-beschreibung[hidden] { display: none; }
+
+/* --- Algorithmus Schritt fuer Schritt (z. B. Kruskal) --- */
+.btn-schritt { background: #f59e0b; color: #1b1f24; }
+@media (hover: hover) { .btn-schritt:hover { background: #d97706; color: #1b1f24; } }
+.btn-schritt:disabled { background: #fde7b0; color: #7a6a45; cursor: default; transform: none; }
+.schritt-meldung { flex: none; margin: .6vh 0 0; min-height: 1.5em; font-size: clamp(1.1rem, 1.9vw, 2rem); font-weight: 600; }
+.schritt-meldung:empty { display: none; }
+.schritt-meldung.ja { color: #15803d; }
+.schritt-meldung.nein { color: #b91c1c; }
+.schritt-meldung.fertig { color: #0f3d4a; }
+.gsvg-kante.schritt-verworfen { stroke: #dc2626 !important; stroke-dasharray: 10 8; opacity: .55; }
+.gsvg-gewicht.schritt-verworfen { fill: #b91c1c; opacity: .6; text-decoration: line-through; }
+.gsvg-kante.schritt-aktuell { stroke-width: 9 !important; filter: drop-shadow(0 0 5px #f59e0b) drop-shadow(0 0 5px #f59e0b); }
+.gsvg-gewicht.schritt-aktuell { font-weight: 800; font-size: 20px; fill: #c2410c; opacity: 1; }
+
+/* --- Videofolie --- */
+.folie-video > .content-block { align-items: center; justify-content: center; gap: 1.5vh; }
+.folie-video h2 { font-size: clamp(1.6rem, 3.2vw, 3.4rem); color: #0f3d4a; flex: none; }
+.folie-video .video-rahmen { flex: 1 1 0; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+.folie-video video { width: 100%; height: 100%; object-fit: contain; background: #000; border-radius: 6px; }
+.folie-video figcaption { flex: none; font-size: clamp(1rem, 1.6vw, 1.7rem); color: #4a5a63; }
+
+/* --- Eigene Folie (art "eigen"): Block fuellt die Folie, Inhalt baut das Skript der Stunde --- */
+.block-eigen { padding: 1vh 1.5vw; }
+.block-eigen > .sim-titel { flex: none; font-size: clamp(1.3rem, 2.4vw, 2.6rem); color: #0f3d4a; margin-bottom: .5vh; }
+
+/* --- Blatt (art "blatt"): weisses Papier wie in Goodnotes zum Beschreiben mit dem Stift.
+       Kaestchengroesse waechst mit der Fensterbreite: quer 36 Kaestchen ueber das Blatt, hoch 26 (wie myNotes). --- */
+.folie-blatt { padding: 1vh 1vw 1.2vh; overflow-y: auto; overflow-x: hidden; container-type: inline-size;
+  /* Scrollleiste unsichtbar, bis gescrollt ist; Platz bleibt reserviert, damit nichts springt */
+  scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: transparent transparent; }
+.folie-blatt.gescrollt { scrollbar-color: #8fa6b3 transparent; }
+/* scrollbare Folien sind fokussierbar (Link #folie-3 fokussiert sie): kein Fokusrahmen um die ganze Folie */
+.folie:focus { outline: none; }
+.folie-blatt::-webkit-scrollbar { width: 10px; }
+.folie-blatt::-webkit-scrollbar-thumb { background: transparent; border-radius: 5px; }
+.folie-blatt.gescrollt::-webkit-scrollbar-thumb { background: #8fa6b3; }
+/* Blatt dreimal so hoch wie der sichtbare Bereich: nach unten scrollen gibt mehr Platz. Im Hochformat (Plus-Menue):
+   drei Seiten A4 hoch ueber die Breite des Folienbereichs (--seite-hoch setzt folien.js; 2.2vh = Polster oben/unten) */
+.folie-blatt > .blatt { height: 300%; }
+.folie-blatt.blatt-hoch > .blatt { height: calc(3 * var(--seite-hoch, 141.4vw) - 2.2vh); }
+.folie-blatt.blatt-hoch > .blatt { --kaestchen: calc(100cqw / 26); }
+/* Ein Kaestchen = 1 cm am Lineal: das Blatt (so breit wie die Folie ohne Innenabstand und Scrollleiste, 100cqw) ist
+   quer 36 Kaestchen breit, im Hochformat 26 - wie die Seiten in myNotes. cmBreite (folien.js) rechnet das Lineal
+   genauso aus der Breite des Blatts. */
+.folie-blatt > .blatt { --kaestchen: calc(100cqw / 36); background-color: #fff; border-radius: 4px;
+  box-shadow: 0 1px 3px rgba(15, 61, 74, .18), 0 6px 18px rgba(15, 61, 74, .08); }
+/* Muster als repeating-linear-gradient ueber das ganze Blatt, nicht als Kachel (background-size): Safari rundet die
+   Kachel auf ganze Geraetepixel (iPad: 33,75 px x 2 = 67,5 -> 67), der Fehler summierte sich nach aussen (nach 15 cm
+   gut 1 mm neben dem Lineal). Die Linie liegt am Ende jedes Kaestchens (keine am oberen und linken Rand) - statt
+   background-position: -1px -1px, damit liess Chromium auf hohen Blaettern (Hochformat) Linien aus.
+   --raster: Abstand der waagrechten Linien (export.js teilt das Muster im PDF-Bild in Streifen aus ganzen Rastern). */
+.folie-blatt > .blatt-kariert { --raster: var(--kaestchen); background-image:
+  repeating-linear-gradient(to right, transparent 0 calc(var(--kaestchen) - 1px), #c5d6e3 0 var(--kaestchen)),
+  repeating-linear-gradient(to bottom, transparent 0 calc(var(--raster) - 1px), #c5d6e3 0 var(--raster)); }
+.folie-blatt > .blatt-liniert { --raster: calc(var(--kaestchen) * 1.4); background-image:
+  repeating-linear-gradient(to bottom, transparent 0 calc(var(--raster) - 1px), #c5d6e3 0 var(--raster)); }
+.folie-blatt .blatt h2 { font-size: clamp(1.3rem, 2.4vw, 2.6rem); color: #0f3d4a; margin: calc(var(--kaestchen) * .4) 0 0
+  calc(var(--kaestchen) * 1); line-height: calc(var(--kaestchen) * 2 - 2px); }
+/* Arbeitsauftrag oben auf dem Blatt ("text"): weiss hinterlegt, darunter bleibt das Muster frei. */
+.folie-blatt .blatt .blatt-text { background: #fff; color: #1f2937; font-size: clamp(1.15rem, 2vw, 2.3rem); line-height: 1.4;
+  margin: calc(var(--kaestchen) * (.5 + var(--frei-oben, 0))) calc(var(--kaestchen) * 1) 0; padding: .35em .7em; border-left: 5px solid #0f3d4a;
+  border-radius: 3px; box-shadow: 0 1px 3px rgba(15, 61, 74, .15); }
+.folie-blatt .blatt .blatt-text p { margin: 0 0 .4em; }
+.folie-blatt .blatt .blatt-text p:last-child { margin-bottom: 0; }
+/* Mehrere Auftraege zum Wischen ("texte"): alle liegen uebereinander (Hoehe = laengster, nichts springt), einer sichtbar;
+   rechts kleine Pfeile und Punkte. Wischen mit Finger, Maus oder Pencil (touch-action: pan-y laesst senkrecht scrollen). */
+.blatt-texte { display: flex; align-items: center; gap: .6em; touch-action: pan-y; user-select: none;
+  cursor: grab; overflow: hidden; }
+.blatt-texte-stapel { flex: 1 1 auto; min-width: 0; display: grid; }
+.blatt-text-seite { grid-area: 1 / 1; visibility: hidden; opacity: 0; transform: translateX(var(--von, 2em));
+  transition: opacity .25s, transform .25s, visibility 0s .25s; }
+.blatt-text-seite.aktiv { visibility: visible; opacity: 1; transform: none; transition: opacity .25s, transform .25s; }
+.blatt-texte-nav { flex: none; display: flex; align-items: center; gap: .3em; }
+.blatt-texte-nav button { border: 0; background: #e6eef2; color: #0f3d4a; border-radius: 50%; width: 1.6em;
+  height: 1.6em; font: inherit; font-weight: 700; line-height: 1; cursor: pointer; }
+.blatt-texte-nav button:disabled { opacity: .3; cursor: default; }
+.blatt-texte-punkte { display: flex; gap: .25em; }
+.blatt-texte-punkt { width: .45em; height: .45em; border-radius: 50%; background: #c5d6e3; }
+.blatt-texte-punkt.aktiv { background: #0f3d4a; }
+/* Einklapp-Knopf oben rechts im Banner; eingeklappt bleibt nur ein schmaler Streifen mit "Auftrag" und dem Knopf. */
+.blatt-texte .blatt-texte-klappe { flex: none; align-self: flex-start; border: 0; background: #e6eef2; color: #0f3d4a;
+  border-radius: 50%; width: 1.25em; height: 1.25em; font-size: .75em; line-height: 1; cursor: pointer; padding: 0;
+  margin: -.15em -.35em 0 0; }
+@media (hover: hover) { .blatt-texte .blatt-texte-klappe:hover { background: #d3e2ea; } }
+.blatt-texte.eingeklappt { cursor: default; padding-top: .15em; padding-bottom: .15em; }
+.blatt-texte.eingeklappt .blatt-texte-stapel, .blatt-texte.eingeklappt .blatt-texte-nav { display: none; }
+.blatt-texte.eingeklappt::before { content: 'Auftrag'; flex: 1 1 auto; font-size: .6em; color: #6b7c86; letter-spacing: .04em; }
+.blatt-texte.eingeklappt .blatt-texte-klappe { align-self: center; margin: 0 -.35em 0 0; }
+/* Banner auf eigenen Folien ("texte"): wie der Auftrag auf dem Blatt, oben ueber dem Inhalt */
+.block-eigen > .blatt-text { flex: none; background: #fff; color: #1f2937; font-size: clamp(1.1rem, 1.9vw, 2.2rem); line-height: 1.4;
+  margin: 0 0 1vh; padding: .35em .7em; border-left: 5px solid #0f3d4a; border-radius: 3px; box-shadow: 0 1px 3px rgba(15, 61, 74, .15); }
+.block-eigen > .blatt-text p { margin: 0 0 .4em; }
+.block-eigen > .blatt-text p:last-child { margin-bottom: 0; }
+/* Tabelle ("tabelle") unter dem Auftrag: gross, weiss, links buendig; rechts und darunter bleibt Platz zum Schreiben. */
+.folie-blatt .blatt .blatt-tabelle { align-self: flex-start; width: calc(100% - var(--kaestchen) * 7); max-width: none; table-layout: fixed; border-collapse: collapse; background: #fff; font-size: clamp(1.2rem, 2.1vw, 2.4rem);
+  margin: calc(var(--kaestchen) * 1) calc(var(--kaestchen) * 1) 0; box-shadow: 0 1px 3px rgba(15, 61, 74, .15); }
+.folie-blatt .blatt .blatt-tabelle th, .folie-blatt .blatt .blatt-tabelle td { border: 2px solid #5b7280;
+  padding: .2em .55em; text-align: center; }
+.folie-blatt .blatt .blatt-tabelle th { width: 6.3em; text-align: left; font-weight: 700; color: #0f3d4a; white-space: nowrap; }
+.folie-blatt .blatt .blatt-tabelle tr:first-child td { font-weight: 700; color: #0f3d4a; }
+/* Tabelle mit Knopf "Tabelle erweitern" ("erweiterung"): Knopf oben rechts in der Ecke des Blatts (unter der Kopfzeile;
+   mit "frei_oben" >= 1 ueberdeckt er den Text nicht), neue Zeilen/Spalten erst nach Klick, gruen hinterlegt. Die Tabelle
+   ist so breit wie ohne Knopf; neue Spalten machen die alten schmaler. */
+.folie-blatt > .blatt { position: relative; }
+.folie-blatt .blatt .blatt-tabelle-zeile { margin: calc(var(--kaestchen) * 1) calc(var(--kaestchen) * 6) 0 calc(var(--kaestchen) * 1); }
+.folie-blatt .blatt .blatt-tabelle-zeile .blatt-tabelle { width: 100%; margin: 0; }
+/* rein additiv: die Tabelle waechst beim Erweitern genau um die neuen Spalten nach rechts (in den freien Rand), die alten
+   Spalten behalten Breite und Lage (table-layout: fixed verteilt sonst neu); neue Zeilen kommen unten dazu. */
+.folie-blatt .blatt .blatt-tabelle-zeile .blatt-tabelle.erweitert { width: calc(100% + var(--neu-spalten, 0) * 4.4em); }
+.folie-blatt .blatt .blatt-erweitern { position: absolute; top: calc(var(--kaestchen) * .2); right: calc(var(--kaestchen) * .3);
+  z-index: 1; font-size: clamp(.85rem, 1.15vw, 1.3rem); padding: .3em .9em; }
+.folie-blatt .blatt .blatt-tabelle:not(.erweitert) .zusatz { display: none; }
+.folie-blatt .blatt .blatt-tabelle td.zusatz { padding-left: .15em; padding-right: .15em; }
+/* neue Zeilenkoepfe duerfen umbrechen: die erste Spalte bleibt beim Erweitern gleich breit */
+.folie-blatt .blatt .blatt-tabelle th.zusatz { font-size: .9em; padding-right: .1em; white-space: normal; line-height: 1.15; }
+.folie-blatt .blatt .blatt-tabelle .zusatz { background: #e3f4e8; }
+/* neue Spalten (z. B. "Summe") etwas breiter, damit die Ueberschrift passt (table-layout: fixed nimmt die erste Zeile) */
+.folie-blatt .blatt .blatt-tabelle tr:first-child > td.zusatz { width: 4.4em; }
+
+/* Bilder auf dem Blatt ("bilder", z. B. Aufgabenzeilen eines ABs): jedes beginnt und endet auf einer Kaestchenlinie,
+   darunter "abstand" Kaestchen frei zum Schreiben. Weisses Papier des Bildes wird durchsichtig (multiply), Karos bleiben sichtbar. */
+/* das Blatt hat 1.5rem Innenabstand (content-block), das Raster beginnt am Rand: abziehen */
+.folie-blatt .blatt .blatt-bilder { margin: calc(var(--kaestchen) * (1 + var(--frei-oben, 0)) - 1.5rem) 0 0 calc(var(--kaestchen) * 1 - 1.5rem); }
+.folie-blatt .blatt .blatt-text + .blatt-bilder, .folie-blatt .blatt .blatt-tabelle + .blatt-bilder { margin-top: var(--kaestchen); }
+.folie-blatt .blatt .blatt-bild { height: calc(var(--kaestchen) * var(--hoehe)); margin-bottom: calc(var(--kaestchen) * var(--abstand));
+  display: flex; align-items: center; }
+.folie-blatt .blatt .blatt-bild img { width: calc(var(--kaestchen) * var(--bild-breite)); height: auto; max-width: none;
+  mix-blend-mode: multiply; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+/* Aufzaehlungen im Auftrag/Banner: Punkte innerhalb des Kastens */
+.blatt-text ul { margin: 0 0 .4em; padding-left: 1.4em; }
+.blatt-text ul:last-child { margin-bottom: 0; }
+
+/* --- Seitenenden auf Blaettern (TafelExport): Marken am Rand (Aussehen: tinte/tinte.css), nur bei Stift an --- */
+.blatt-seitenende { display: none; }
+body.stift-an .blatt-seitenende { display: block; }
+
+/* ===== tinte: Kopfzeile, Stift, Laser, Export-Dialog (gemeinsam fuer Tafelbilder und myNotes, siehe tinte/README.md).
+   Groessen in rem/vw wie im Tafelbild; der Wirt gestaltet seine Seiten selbst. ===== */
+
+/* --- Kopfzeile: Reiter links (scrollen bei vielen Folien), Werkzeuge immer oben rechts.
+   Feste Hoehe: Die Folie darunter springt nie, egal was in der Kopfzeile ein- oder ausgeblendet wird (Stift-Leiste
+   statt Reitern, der Home-Knopf der Web-App aus websiten/gemeinsam/offline.js, eine Scrollleiste). Alles darin muss
+   in 2.4rem passen (Hoehe minus padding-top); die Werkzeuge sind genau so hoch. Die Reiter scrollen ohne sichtbare
+   Scrollleiste (sie wuerde Hoehe kosten): Wischen/Mausrad, und der aktive Reiter wird ins Bild geholt (Wirt). */
+/* iPad: Hover-Farben gelten nur mit Maus oder Trackpad (@media (hover: hover)); nach einem Tipp blieben sie sonst
+   stehen, etwa am Stift-Knopf nach dem Abwaehlen. Keine graue Tipp-Hervorhebung: Sie blieb stehen, wenn der Knopf
+   beim Tippen wanderte oder verschwand. */
+.folien-kopf, .auswahl-leiste, .auswahl-feld, .auswahl-einfuegen, .export-dialog { -webkit-tap-highlight-color: transparent; }
+.folien-kopf { flex: none; display: flex; align-items: stretch; background: #0f3d4a; padding: .4rem .6rem 0; gap: .5rem;
+  box-sizing: border-box; height: 2.8rem; }
+.folien-reiter { flex: 1 1 auto; min-width: 0; display: flex; gap: .25rem; overflow-x: auto; overflow-y: hidden;
+  scrollbar-width: none; }
+.folien-reiter::-webkit-scrollbar { display: none; }
+/* Titel immer ganz ausgeschrieben (nie "..."): Reiter schrumpfen nicht, zu viele scrollen in der Leiste */
+.folien-reiter button[role=tab] { flex: none; min-width: 3.2em; border: 0; cursor: pointer; font: inherit; font-weight: 600;
+  font-size: clamp(.8rem, 1.1vw, 1.05rem); padding: .55em 1.1em; border-radius: 8px 8px 0 0; background: rgba(255,255,255,.12);
+  color: #d7e6ea; white-space: nowrap; }
+/* Hinweis auf verdeckte Reiter (reiter.js): liegt ueber dem linken bzw. rechten Rand der Leiste und braucht keinen
+   eigenen Platz (negativer Rand gleicht Breite und Abstand der Kopfzeile aus). Nur sichtbar, solange auf seiner Seite
+   Reiter verdeckt sind (sonst .aus: unsichtbar und durchlaessig); Verlauf in der Farbe der Kopfzeile, darauf die
+   Plakette mit der Zahl. Bei Stift an ist die Leiste ausgeblendet, die Hinweise auch. */
+.reiter-mehr { --mehr: 3.3rem; flex: none; width: var(--mehr); position: relative; z-index: 2; display: flex;
+  align-items: center; box-sizing: border-box; cursor: pointer; touch-action: manipulation; padding-bottom: .15rem; }
+.reiter-mehr-rechts { margin-left: calc(-1 * var(--mehr) - .5rem); justify-content: flex-end; padding-right: .1rem;
+  background: linear-gradient(to right, rgba(15, 61, 74, 0), #0f3d4a 45%); }
+.reiter-mehr-links { margin-right: calc(-1 * var(--mehr) - .5rem); justify-content: flex-start; padding-left: .1rem;
+  background: linear-gradient(to left, rgba(15, 61, 74, 0), #0f3d4a 45%); }
+.reiter-mehr-zahl { display: inline-flex; align-items: center; gap: .05rem; min-width: 1.2rem; padding: .2rem .4rem;
+  border-radius: 999px; background: #2a6475; color: #fff; font: 700 .8rem/1 'Segoe UI', system-ui, sans-serif;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.25); }
+.reiter-mehr-rechts .reiter-mehr-zahl { padding-right: .25rem; }
+.reiter-mehr-links .reiter-mehr-zahl { padding-left: .25rem; }
+@media (hover: hover) { .reiter-mehr:hover .reiter-mehr-zahl { background: #3a7a8c; } }
+.reiter-mehr.aus { visibility: hidden; pointer-events: none; }
+.folien-kopf.stift-an .reiter-mehr { display: none; }
+@media (hover: hover) { .folien-reiter button[role=tab]:hover { background: rgba(255,255,255,.22); color: #fff; } }
+.folien-reiter button[role=tab][aria-selected=true] { background: #f7f8fa; color: #0f3d4a; }
+.folien-kopf button:focus-visible { outline: 3px solid #4fe0dc; outline-offset: -3px; }
+.folien-werkzeuge { flex: none; display: flex; align-items: center; gap: .2rem; padding-bottom: .4rem; position: relative; }
+.folien-werkzeuge button { border: 0; background: transparent; color: #d7e6ea; cursor: pointer; font-size: 1.4rem;
+  line-height: 1; padding: .3rem .55rem; border-radius: 8px; display: inline-flex; align-items: center; }
+@media (hover: hover) { .folien-werkzeuge button:hover { color: #fff; background: rgba(255,255,255,.12); } }
+.folien-werkzeuge button[hidden] { display: none; }
+
+/* --- Laserpointer: Flaeche ueber allem faengt Klicks ab, nur der Laser-Knopf liegt darueber; an = hell wie Plus/Minus offen --- */
+.folien-werkzeuge .folien-laser[aria-pressed=true] { background: rgba(255,255,255,.18); color: #fff; position: relative;
+  z-index: 3001; }
+.laser-flaeche { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 3000; cursor: none;
+  touch-action: pan-x pan-y pinch-zoom; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.laser-flaeche[hidden] { display: none; }
+/* Laser an: auch der Stift-Knopf liegt ueber der Laser-Flaeche -> direkt zum Stift umschalten */
+body.laser-an .stift-gruppe { z-index: 3001; }
+/* ... und der Plus-Knopf (neue tmp-Folie): er schaltet vom Laser direkt zum Stift */
+body.laser-an .folien-werkzeuge .folien-neu { position: relative; z-index: 3001; }
+
+/* --- Stift: erster Knopf oben rechts (vor Laser und Vollbild); an = die Leiste mit Farben, Dicken und Werkzeugen
+       klappt in der Kopfzeile nach links auf und nimmt den Platz der Reiter ein. Die Reiter bleiben unsichtbar im
+       Layout (Breite 0), damit die Kopfzeile ihre Hoehe behaelt und die Schrift auf der Folie nicht verrutscht. --- */
+.stift-gruppe { position: relative; display: flex; align-items: center; align-self: center; min-width: 0; }
+.folien-kopf.stift-an .folien-reiter { visibility: hidden; flex: 0 0 0; overflow: hidden; }
+.folien-kopf.stift-an .folien-werkzeuge { flex: 1 1 auto; min-width: 0; justify-content: flex-end; }
+.folien-werkzeuge .folien-stift { position: relative; }
+.folien-werkzeuge .folien-stift::after { content: ""; position: absolute; right: .3rem; bottom: .3rem; width: .5rem; height: .5rem;
+  border-radius: 50%; background: var(--farbe, #1b1f24); box-shadow: 0 0 0 1.5px #0f3d4a, 0 0 0 2.5px #d7e6ea; }
+.stift-gruppe.offen .folien-stift { background: #f7f8fa; color: #0f3d4a; border-radius: 0 8px 8px 0; }
+@media (hover: hover) { .stift-gruppe.offen .folien-stift:hover { background: #f7f8fa; color: #0f3d4a; } }
+.stift-palette { display: flex; flex-direction: row; align-items: center; align-self: stretch; gap: .3rem; min-width: 0;
+  padding: 0 .4rem 0 .6rem; background: #f7f8fa; border-radius: 8px 0 0 8px; }
+.stift-palette[hidden] { display: none; }
+/* iPad hoch (820 px): mit allen Knoepfen passt die Leiste nur mit engeren Abstaenden in die Kopfzeile */
+@media (max-width: 900px) { .stift-palette { gap: .12rem; padding: 0 .25rem 0 .4rem; }
+  .folien-werkzeuge > button { padding-left: .35rem; padding-right: .35rem; } }   /* seit dem Bild-Knopf */
+.stift-palette hr { align-self: center; width: 0; height: 1.3rem; border: 0; border-left: 1px solid #c9d4d8; margin: 0 .15rem; }
+.folien-werkzeuge .stift-farbe { flex: none; width: 1.35rem; height: 1.35rem; padding: 0; border-radius: 50%; background: var(--farbe);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
+@media (hover: hover) { .folien-werkzeuge .stift-farbe:hover { background: var(--farbe); transform: scale(1.12); } }
+.folien-werkzeuge .stift-farbe[aria-pressed=true] { box-shadow: inset 0 0 0 1px rgba(0,0,0,.25), 0 0 0 3px #f7f8fa, 0 0 0 5px #0f3d4a; }
+.folien-werkzeuge .stift-werkzeug { flex: none; color: #0f3d4a; padding: .2rem; }
+@media (hover: hover) { .folien-werkzeuge .stift-werkzeug:hover { color: #0f3d4a; background: #e3ebee; } }
+.folien-werkzeuge .stift-werkzeug[aria-pressed=true] { background: #0f3d4a; color: #fff; }
+.folien-werkzeuge .stift-werkzeug:disabled { opacity: .3; cursor: default; background: none; }
+.stift-flaeche { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 50; pointer-events: none; }
+/* Textmarker: unter der Schrift, multipliziert mit der Folie -> durchscheinend, Text bleibt dunkel, Farben mischen sich */
+.marker-flaeche { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 49; pointer-events: none; mix-blend-mode: multiply; }
+/* Bilder (stift.js, myNotes "Bild einfügen"): unter Textmarker und Schrift */
+.bild-flaeche { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 48; pointer-events: none; }
+/* Lineal: ueber dem Textmarker, unter der Schrift (steht im DOM vor .stift-flaeche); Ereignisse kommen ueber die Stiftflaeche */
+.lineal-flaeche { position: absolute; left: 0; top: 0; z-index: 50; pointer-events: none; }   /* Lage und Groesse: stift.js (sichtbarer Ausschnitt) */
+.stift-flaeche.aktiv { pointer-events: auto; cursor: crosshair; touch-action: pan-x pan-y pinch-zoom; -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none; }
+/* Hineingezoomt: Werkzeuge (Stift samt Leiste, Laser, Vollbild) schweben im sichtbaren Ausschnitt (Position/Massstab
+   setzt stift.js), auch ueber der Laser-Flaeche */
+.folien-werkzeuge.schwebt { position: fixed; z-index: 3002; transform-origin: 0 0; background: #0f3d4a; border-radius: 10px;
+  padding: .3rem; box-shadow: 0 6px 18px rgba(15, 61, 74, .35); }
+.stift-flaeche.aktiv.radiert { cursor: cell; }
+.stift-flaeche.aktiv.lasso.verschiebbar { cursor: move; }
+.folien-werkzeuge .stift-dicke { flex: none; width: 1.8rem; height: 1.6rem; padding: 0; justify-content: center; border-radius: 6px; }
+@media (hover: hover) { .folien-werkzeuge .stift-dicke:hover { background: #e3ebee; } }
+.stift-dicke span { width: var(--d); height: var(--d); border-radius: 50%; background: var(--farbe, #1b1f24);
+  box-shadow: 0 0 0 1px rgba(0,0,0,.3); }
+.stift-dicke.radierer span { border: 1.5px dashed #0f3d4a; box-shadow: none; box-sizing: border-box; }
+.stift-dicke.marker span { border-radius: 3px; height: calc(var(--d) + 2px); width: calc(var(--d) * .7 + 3px); }
+.folien-werkzeuge .stift-farbe:disabled { opacity: .25; cursor: default; transform: none; }
+.folien-werkzeuge .stift-dicke[aria-pressed=true] { background: #d3e0e5; box-shadow: inset 0 0 0 2px #0f3d4a; }
+.folien-werkzeuge .stift-dicke:disabled { opacity: .3; cursor: default; background: none; }
+/* Auswahl-Leiste unter einer Lasso-Auswahl (Lage und Massstab setzt stift.js): Farbknopf zeigt die Farbe der Auswahl
+   oder einen Farbkreis (mehrere Farben), klappt "Farbe ändern" auf; der Dickeknopf "Strichdicke ändern" (Punkte in der
+   Farbe der Auswahl); dahinter Ausschneiden, Duplizieren und der
+   Muelleimer (rot wie in Goodnotes). "Einfügen" erscheint nach einem Tipp mit dem Lasso, wenn etwas ausgeschnitten ist. */
+.auswahl-leiste, .auswahl-feld { position: absolute; z-index: 60; transform-origin: 0 0; background: #fff;
+  box-shadow: 0 0 0 1px rgba(15, 61, 74, .12), 0 6px 18px rgba(15, 61, 74, .22); touch-action: manipulation;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.auswahl-leiste { display: flex; align-items: center; gap: .3rem; padding: .3rem .45rem; border-radius: 999px; }
+.auswahl-leiste[hidden], .auswahl-feld[hidden] { display: none; }
+.auswahl-leiste button { flex: none; display: flex; align-items: center; justify-content: center; width: 2.4rem; height: 2.4rem;
+  padding: 0; border: 0; border-radius: 50%; background: transparent; color: #0f3d4a; cursor: pointer; }
+@media (hover: hover) { .auswahl-leiste button:hover { background: #e3ebee; } }
+.auswahl-leiste .auswahl-farbe { width: 2rem; height: 2rem; margin: .2rem; background: var(--farbe, #1b1f24); color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
+@media (hover: hover) { .auswahl-leiste .auswahl-farbe:hover { background: var(--farbe, #1b1f24); transform: scale(1.08); } }
+.auswahl-leiste .auswahl-farbe.hell { color: #1b1f24; }
+.auswahl-leiste .auswahl-farbe.bunt, .auswahl-leiste .auswahl-farbe.bunt:hover { color: #fff;
+  background: radial-gradient(circle, rgba(255,255,255,.95) 0 22%, rgba(255,255,255,0) 62%),
+    conic-gradient(#ef4444, #f97316, #facc15, #22c55e, #06b6d4, #3b82f6, #a855f7, #ec4899, #ef4444); }
+.auswahl-leiste .auswahl-farbe.bunt svg { color: #1b1f24; }
+.auswahl-leiste .auswahl-farbe[aria-expanded=true] { box-shadow: inset 0 0 0 1px rgba(0,0,0,.25), 0 0 0 2px #fff, 0 0 0 4px #0f3d4a; }
+.auswahl-leiste svg { width: 1.3rem; height: 1.3rem; }
+.auswahl-leiste .auswahl-dicke[aria-expanded=true] { background: #d3e0e5; }
+.auswahl-leiste .auswahl-loeschen { color: #dc2626; }
+@media (hover: hover) { .auswahl-leiste .auswahl-loeschen:hover { background: #fde8e8; } }
+.auswahl-leiste .auswahl-loeschen svg { width: 1.45rem; height: 1.45rem; }
+.auswahl-einfuegen { position: absolute; z-index: 60; transform-origin: 0 0; padding: .55rem 1rem; border: 0;
+  border-radius: 10px; background: #1b1f24; color: #fff; font: 600 .95rem/1.2 system-ui, sans-serif; cursor: pointer;
+  box-shadow: 0 6px 18px rgba(15, 61, 74, .3); touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+@media (hover: hover) { .auswahl-einfuegen:hover { background: #0f3d4a; } }
+.auswahl-einfuegen[hidden] { display: none; }
+.auswahl-trenner { align-self: stretch; width: 0; margin: .35rem .1rem; border-left: 1px solid #d5dee2; }
+.auswahl-leiste [hidden] { display: none; }   /* nur Bilder ausgewaehlt: ohne Farbe und Dicke */
+/* Griff zum Groesse-Aendern einer Auswahl mit Bild (rechte untere Ecke); Mitte = Ecke, gezoomt gleich gross */
+.auswahl-griff { position: absolute; z-index: 61; width: 1.6rem; height: 1.6rem; box-sizing: border-box; border-radius: 50%;
+  background: #fff; border: 3px solid #0f3d4a; box-shadow: 0 1px 5px rgba(15, 61, 74, .35); cursor: nwse-resize;
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.auswahl-griff::before { content: ""; position: absolute; inset: -.6rem; border-radius: 50%; }   /* groessere Trefferflaeche */
+.auswahl-griff[hidden] { display: none; }
+.auswahl-feld { padding: .55rem .7rem .7rem; border-radius: 14px; color: #0f3d4a; }
+.auswahl-titel { font: 600 .95rem/1.2 system-ui, sans-serif; text-align: center; margin-bottom: .55rem; }
+.auswahl-raster { display: flex; gap: .55rem; }
+.auswahl-raster button { flex: none; display: flex; align-items: center; justify-content: center; width: 2.2rem; height: 2.2rem;
+  padding: 0; border: 0; border-radius: 50%; background: var(--farbe); color: #fff; cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
+@media (hover: hover) { .auswahl-raster button:hover { transform: scale(1.1); } }
+.auswahl-raster button.hell { color: #1b1f24; }
+.auswahl-raster button svg { width: 1.3rem; height: 1.3rem; visibility: hidden; }
+.auswahl-raster button[aria-pressed=true] svg { visibility: visible; }
+.auswahl-raster button:disabled { opacity: .25; cursor: default; transform: none; }
+.auswahl-dicken .auswahl-raster button { background: #f1f5f7; box-shadow: none; }
+@media (hover: hover) { .auswahl-dicken .auswahl-raster button:hover { transform: none; background: #e3ebee; } }
+.auswahl-dicken .auswahl-raster button[aria-pressed=true] { background: #d3e0e5; box-shadow: inset 0 0 0 2px #0f3d4a; }
+.auswahl-dicken .auswahl-raster span { width: var(--d); height: var(--d); border-radius: 50%; background: var(--farbe, #1b1f24); }
+
+/* --- PDF-Export (dialog.js, TafelDialog): Knopf rechts neben Plus, Dialog darunter, Schleier ueber den Seiten waehrend
+       des Aufnehmens (die Seiten wechseln darunter); im Dialog die Zeile der Handschrift-Erkennung (schrift.js) --- */
+body.laser-an .folien-werkzeuge .folien-export { position: relative; z-index: 3001; }
+.folien-werkzeuge .folien-export[aria-expanded=true] { background: rgba(255,255,255,.18); color: #fff; }
+.export-dialog { position: fixed; top: 3.1rem; right: .6rem; z-index: 3100; width: min(21rem, calc(100vw - 1.2rem));
+  display: flex; flex-direction: column; gap: .5rem; padding: .7rem .8rem .8rem; background: #fff; color: #1f2937;
+  border-radius: 12px; box-shadow: 0 10px 30px rgba(15, 23, 42, .3); font: 1rem/1.3 'Segoe UI', system-ui, sans-serif; }
+.export-dialog[hidden] { display: none; }
+.export-dialog[style*=scale] { transform-origin: 0 0; }   /* hineingezoomt, siehe lage() in dialog.js */
+.export-kopf { display: flex; align-items: center; justify-content: space-between; color: #0f3d4a; }
+.export-dialog button { border: 0; cursor: pointer; font: inherit; border-radius: 9px; }
+.export-zu { background: transparent; color: #64748b; padding: .2rem .45rem; }
+@media (hover: hover) { .export-zu:hover { background: #eef2f5; } }
+.export-start, .export-weiter { background: #e6eef2; color: #0f3d4a; font-weight: 600; padding: .65rem .8rem; text-align: left;
+  display: flex; justify-content: space-between; gap: .6rem; }
+.export-start small { font-weight: 400; color: #5b7280; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (hover: hover) { .export-start:hover, .export-weiter:hover { background: #d3e2ea; } }
+.export-start:disabled { opacity: .5; cursor: default; }
+.export-weiter { background: #0f3d4a; color: #fff; justify-content: center; }
+@media (hover: hover) { .export-weiter:hover { background: #135e66; } }
+.export-dialog button:focus-visible { outline: 3px solid #4fe0dc; outline-offset: 1px; }
+.export-datei { margin: 0; color: #475569; font-size: .9rem; overflow-wrap: anywhere; }
+.export-fehler { margin: 0; color: #b91c1c; font-size: .9rem; }
+.export-schrift { border-top: 1px solid #e2e8f0; padding-top: .45rem; font-size: .85rem; color: #475569; }
+.export-schrift .schrift-einrichten { background: transparent; color: #0f5f6a; padding: .2rem 0; font-size: .85rem; text-decoration: underline; }
+.schrift-zeile { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem; }
+.schrift-zeile .schrift-einrichten { margin-left: auto; }
+.schrift-zustand[data-zustand=ok] { color: #15803d; }
+.schrift-zustand[data-zustand=aus], .schrift-zustand[data-zustand=falsch] { color: #b45309; }
+.schrift-hilfe { margin: 0; font-size: .9rem; color: #475569; }
+/* 16px: kleiner zoomt Safari (iOS) beim Antippen des Feldes hinein */
+.schrift-code { font: 16px/1.3 ui-monospace, monospace; padding: .45rem; border: 1px solid #cbd5e1; border-radius: 8px;
+  resize: none; overflow-wrap: anywhere; }
+.schrift-meldung { margin: 0; color: #b91c1c; font-size: .9rem; }
+.schrift-meldung[hidden] { display: none; }
+.schrift-knoepfe { display: flex; gap: .4rem; }
+.schrift-knoepfe .export-weiter { flex: 1; }
+.schrift-entfernen, .schrift-zurueck { background: #eef2f5; color: #0f3d4a; padding: .55rem .7rem; }
+.export-schleier { position: fixed; z-index: 3050; display: flex; align-items: center; justify-content: center;
+  background: #f7f8fa; color: #0f3d4a; font: 600 1.2rem 'Segoe UI', system-ui, sans-serif; }
+.export-schleier[hidden] { display: none; }
+
+/* --- Plus-Menue (plus.js): Querformat oder Hochformat, unter dem Plus-Knopf; ueber der Laser-Flaeche (3000) --- */
+.plus-menue { position: absolute; z-index: 3003; display: flex; flex-direction: column; gap: .15rem; padding: .35rem;
+  background: #fff; border-radius: 10px; box-shadow: 0 8px 24px rgba(15, 23, 42, .28); min-width: 11.5rem; }
+.plus-menue[hidden] { display: none; }
+.folien-werkzeuge .plus-menue button { justify-content: flex-start; gap: .65rem; padding: .45rem .75rem .45rem .5rem;
+  color: #0f3d4a; background: transparent; font: 600 1rem/1.2 'Segoe UI', system-ui, sans-serif; white-space: nowrap; }
+@media (hover: hover) { .folien-werkzeuge .plus-menue button:hover { background: #e3ebee; color: #0f3d4a; } }
+.folien-werkzeuge .plus-menue button:focus-visible { outline: 3px solid #4fe0dc; outline-offset: -3px; }
+/* Bild einfuegen (bild.js): Knopf zwischen Laser und Plus; Menue "Foto oder Datei wählen" unter ihm oder unter Plus */
+.folien-werkzeuge .folien-bild.offen { background: rgba(255,255,255,.18); color: #fff; }
+.bild-menue { position: absolute; z-index: 3003; display: flex; flex-direction: column; gap: .15rem; padding: .35rem;
+  background: #fff; border-radius: 10px; box-shadow: 0 8px 24px rgba(15, 23, 42, .28); width: 17rem; box-sizing: border-box;
+  font: 400 1rem/1.3 'Segoe UI', system-ui, sans-serif; text-align: left; }
+.bild-menue[hidden] { display: none; }
+.bild-menue p { margin: .3rem .5rem .2rem; font-size: .9rem; color: #33525c; }
+.bild-menue p.fehler { color: #b42318; }
+.bild-menue .bild-tipp { margin: .2rem .5rem .3rem; font-size: .78rem; line-height: 1.35; color: #5b7580; }
+.bild-menue .bild-waehlen { position: relative; display: flex; align-items: center; gap: .65rem; padding: .45rem .75rem .45rem .5rem;
+  border-radius: 7px; color: #0f3d4a; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.bild-menue .bild-waehlen input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.bild-menue .bild-waehlen:focus-within { outline: 3px solid #4fe0dc; outline-offset: -3px; }
+@media (hover: hover) { .bild-menue .bild-waehlen:hover { background: #e3ebee; } }
+.folien-werkzeuge .folien-neu.offen { background: rgba(255,255,255,.18); color: #fff; }
+
+/* --- Seitenenden auf Blaettern, die laenger sind als eine Seite: gestrichelte Marken am linken und rechten Rand,
+   rechts beschriftet (div.blatt-seitenende > span, oben = Grenze). Wann sie zu sehen sind, entscheidet der Wirt
+   (Tafelbild: bei Stift an; myNotes: immer). --- */
+.blatt-seitenende { position: absolute; left: 0; right: 0; height: 0; z-index: 1; pointer-events: none; }
+.blatt-seitenende::before, .blatt-seitenende::after { content: ""; position: absolute; top: -1px; width: 2.4rem;
+  border-top: 2px dashed rgba(15, 61, 74, .5); }
+.blatt-seitenende::before { left: .15rem; }
+.blatt-seitenende::after { right: .15rem; }
+.blatt-seitenende span { position: absolute; right: .2rem; bottom: 3px; font: 600 .62rem/1 'Segoe UI', system-ui, sans-serif;
+  color: rgba(15, 61, 74, .55); letter-spacing: .02em; }
+/* --- Links (link.js): ein Finger-Tipp folgt ihnen auch bei Stift oder Laser an; der angetippte Link leuchtet kurz auf --- */
+.tafel-link-tipp { outline: 3px solid rgba(37, 99, 235, .55); outline-offset: 2px; background-color: rgba(37, 99, 235, .14);
+  border-radius: 3px; }

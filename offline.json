@@ -1,5 +1,5 @@
 {
- "version": "abe1e5e066cf191e",
+ "version": "42ea2887c8791a12",
  "dateien": [
   {
    "url": "",
@@ -21,9 +21,111 @@
   },
   {
    "url": "8/terme/terme-2026-12-03/",
-   "hash": "66b9c2f20c9f1f32",
-   "bytes": 810473,
+   "hash": "5362ba21a2f056a4",
+   "bytes": 438901,
    "art": "seite"
+  },
+  {
+   "url": "bibliothek/tafelbild-86e3185a9a55/bibliothek.json",
+   "hash": "125c82f320a45c2d",
+   "bytes": 120,
+   "art": "bibliothek"
+  },
+  {
+   "url": "bibliothek/tafelbild-86e3185a9a55/tafelbild.css",
+   "hash": "560e1fd8aeb1a05c",
+   "bytes": 39691,
+   "art": "bibliothek"
+  },
+  {
+   "url": "bibliothek/tafelbild-86e3185a9a55/tafelbild.js",
+   "hash": "554f98bb874a26c7",
+   "bytes": 228232,
+   "art": "bibliothek"
+  },
+  {
+   "url": "bibliothek/vorlage-7813435cd043/072be19808ca.css",
+   "hash": "072be19808cab7a1",
+   "bytes": 10892,
+   "art": "bibliothek"
+  },
+  {
+   "url": "bibliothek/vorlage-7813435cd043/0def29878904.js",
+   "hash": "0def2987890421ab",
+   "bytes": 59323,
+   "art": "bibliothek"
+  },
+  {
+   "url": "bibliothek/vorlage-7813435cd043/3476a1c9243d.js",
+   "hash": "3476a1c9243d51a1",
+   "bytes": 13032,
+   "art": "bibliothek"
+  },
+  {
+   "url": "bibliothek/vorlage-7813435cd043/6026867511c9.js",
+   "hash": "6026867511c9e63d",
+   "bytes": 28961,
+   "art": "bibliothek"
+  },
+  {
+   "url": "bibliothek/vorlage-7813435cd043/6c944dc1e5fc.css",
+   "hash": "6c944dc1e5fca4ab",
+   "bytes": 9200,
+   "art": "bibliothek"
+  },
+  {
+   "url": "bibliothek/vorlage-7813435cd043/79ebf2d9eca1.js",
+   "hash": "79ebf2d9eca1c348",
+   "bytes": 20684,
+   "art": "bibliothek"
+  },
+  {
+   "url": "bibliothek/vorlage-7813435cd043/845c8cf4a0aa.css",
+   "hash": "845c8cf4a0aa8221",
+   "bytes": 803,
+   "art": "bibliothek"
+  },
+  {
+   "url": "bibliothek/vorlage-7813435cd043/857171e9171c.js",
+   "hash": "857171e9171c540f",
+   "bytes": 6411,
+   "art": "bibliothek"
+  },
+  {
+   "url": "bibliothek/vorlage-7813435cd043/a74f7443c98c.css",
+   "hash": "a74f7443c98c9e23",
+   "bytes": 83588,
+   "art": "bibliothek"
+  },
+  {
+   "url": "bibliothek/vorlage-7813435cd043/a96b92a3af67.js",
+   "hash": "a96b92a3af67390b",
+   "bytes": 3880,
+   "art": "bibliothek"
+  },
+  {
+   "url": "bibliothek/vorlage-7813435cd043/aa5b03c7db61.css",
+   "hash": "aa5b03c7db61f0c3",
+   "bytes": 5645,
+   "art": "bibliothek"
+  },
+  {
+   "url": "bibliothek/vorlage-7813435cd043/bibliothek.json",
+   "hash": "b72320fa8cfbe3a9",
+   "bytes": 379,
+   "art": "bibliothek"
+  },
+  {
+   "url": "bibliothek/vorlage-7813435cd043/c78c89dc369a.js",
+   "hash": "c78c89dc369a38f1",
+   "bytes": 7644,
+   "art": "bibliothek"
+  },
+  {
+   "url": "bibliothek/vorlage-7813435cd043/d2c2ecfbbf8d.js",
+   "hash": "d2c2ecfbbf8d1b32",
+   "bytes": 2252,
+   "art": "bibliothek"
   },
   {
    "url": "images/apple-touch-icon.png",

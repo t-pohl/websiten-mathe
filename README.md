@@ -21,7 +21,9 @@ websiten --site mathe veroeffentlichen -m "..." --warte-auf "Merkmal" --url K/R/
 ```
 
 Tafelbilder werden mit `tafelbild bau X.tafel.json --oeffentlich -o <klasse>/<reihe>/<id>/index.html`
-direkt hierher gebaut (ohne Lehrer-Notizen).
+direkt hierher gebaut (ohne Lehrer-Notizen). Große Teile eigener Folien (z. B. Python mit Pyodide) legt `tafelbild`
+dabei einmal nach `bibliothek/<name>-<hash>/`; alle Seiten mit derselben Bibliothek teilen sie. `websiten bauen`
+nimmt nur Bibliotheken in `offline.json` auf, auf die eine Seite verweist, und entfernt die übrigen.
 
 ## Offline-Modus (iPad ohne verlässliches WLAN)
 

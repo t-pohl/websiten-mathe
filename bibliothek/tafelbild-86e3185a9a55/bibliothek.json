@@ -1,0 +1,10 @@
+{
+  "name": "tafelbild",
+  "skripte": [
+    "tafelbild.js"
+  ],
+  "stile": [
+    "tafelbild.css"
+  ],
+  "dateien": []
+}
