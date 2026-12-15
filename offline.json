@@ -1,5 +1,5 @@
 {
- "version": "42ea2887c8791a12",
+ "version": "7cf54d03f322f6c0",
  "dateien": [
   {
    "url": "",
@@ -21,26 +21,26 @@
   },
   {
    "url": "8/terme/terme-2026-12-03/",
-   "hash": "5362ba21a2f056a4",
+   "hash": "6eebd081d9e33988",
    "bytes": 438901,
    "art": "seite"
   },
   {
-   "url": "bibliothek/tafelbild-86e3185a9a55/bibliothek.json",
+   "url": "bibliothek/tafelbild-ef55b8207e1b/bibliothek.json",
    "hash": "125c82f320a45c2d",
    "bytes": 120,
    "art": "bibliothek"
   },
   {
-   "url": "bibliothek/tafelbild-86e3185a9a55/tafelbild.css",
-   "hash": "560e1fd8aeb1a05c",
-   "bytes": 39691,
+   "url": "bibliothek/tafelbild-ef55b8207e1b/tafelbild.css",
+   "hash": "e0b5ba4220314014",
+   "bytes": 40168,
    "art": "bibliothek"
   },
   {
-   "url": "bibliothek/tafelbild-86e3185a9a55/tafelbild.js",
-   "hash": "554f98bb874a26c7",
-   "bytes": 228232,
+   "url": "bibliothek/tafelbild-ef55b8207e1b/tafelbild.js",
+   "hash": "10d5d1e91e76e3d1",
+   "bytes": 230199,
    "art": "bibliothek"
   },
   {

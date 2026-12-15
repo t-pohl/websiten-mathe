@@ -165,6 +165,10 @@ body.folien-modus { display: flex; flex-direction: column; background: #f7f8fa; 
   margin: 0 0 1vh; padding: .35em .7em; border-left: 5px solid #0f3d4a; border-radius: 3px; box-shadow: 0 1px 3px rgba(15, 61, 74, .15); }
 .block-eigen > .blatt-text p { margin: 0 0 .4em; }
 .block-eigen > .blatt-text p:last-child { margin-bottom: 0; }
+/* Eingeklappt: duenner Streifen. Muss nach den Banner-Regeln von Blatt und eigener Folie stehen und genauer sein als sie
+   (.folie-blatt .blatt .blatt-text, .block-eigen > .blatt-text): sonst bleibt deren padding .35em, der Streifen ist
+   kaum flacher als ein einzeiliger Auftrag (64 -> 50 px statt 38 px bei 1600 px). */
+.folie .blatt-text.blatt-texte.eingeklappt { padding-top: .15em; padding-bottom: .15em; }
 /* Tabelle ("tabelle") unter dem Auftrag: gross, weiss, links buendig; rechts und darunter bleibt Platz zum Schreiben. */
 .folie-blatt .blatt .blatt-tabelle { align-self: flex-start; width: calc(100% - var(--kaestchen) * 7); max-width: none; table-layout: fixed; border-collapse: collapse; background: #fff; font-size: clamp(1.2rem, 2.1vw, 2.4rem);
   margin: calc(var(--kaestchen) * 1) calc(var(--kaestchen) * 1) 0; box-shadow: 0 1px 3px rgba(15, 61, 74, .15); }
@@ -329,6 +333,7 @@ body.laser-an .folien-werkzeuge .folien-neu { position: relative; z-index: 3001;
 .auswahl-leiste button { flex: none; display: flex; align-items: center; justify-content: center; width: 2.4rem; height: 2.4rem;
   padding: 0; border: 0; border-radius: 50%; background: transparent; color: #0f3d4a; cursor: pointer; }
 @media (hover: hover) { .auswahl-leiste button:hover { background: #e3ebee; } }
+.auswahl-leiste .auswahl-kopieren.kopiert { color: #16a34a; }
 .auswahl-leiste .auswahl-farbe { width: 2rem; height: 2rem; margin: .2rem; background: var(--farbe, #1b1f24); color: #fff;
   box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
 @media (hover: hover) { .auswahl-leiste .auswahl-farbe:hover { background: var(--farbe, #1b1f24); transform: scale(1.08); } }
