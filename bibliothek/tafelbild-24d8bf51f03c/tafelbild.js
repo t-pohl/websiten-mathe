@@ -352,7 +352,8 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
 
 /* --- Laserpointer wie in Goodnotes: roter Punkt folgt Maus/Stift, beim Ziehen eine leuchtende Spur. Mehrere
        Striche kurz nacheinander bleiben zusammen stehen und verblassen erst gemeinsam. Eine durchsichtige Flaeche
-       ueber der Seite faengt alle Klicks ab; nur der Laser-Knopf liegt darueber. --- */
+       liegt ueber der ganzen Seite samt Kopfzeile (nur Laser-, Stift-, Plus- und Export-Knopf liegen darueber); ein
+       kurzer Tipp auf etwas Anklickbares darunter (Reiter, Knopf, Link, ...) klickt es trotzdem an (link.js). --- */
 (function () {
   'use strict';
   const knopf = document.querySelector('.folien-laser');
@@ -407,7 +408,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     flaeche.hidden = !an;
     knopf.setAttribute('aria-pressed', String(an));
     document.body.classList.toggle('laser-an', an);
-    punkt = null; striche = []; strich = null;
+    punkt = null; striche = []; strich = null; klick = null;
     if (an) { groesse(); starten(); }
     return vorher;
   }
@@ -476,16 +477,21 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   // ein oder zwei Finger verschieben, zwei Finger zoomen (touch-action: pan-x pan-y pinch-zoom, siehe CSS).
   const zeigt = e => e.pointerType !== 'touch';
   let stiftUnten = false;                                  // Pencil liegt auf (fuer Browser ohne Touch.touchType)
+  // Aufgesetzt auf etwas Anklickbarem (link.js; Finger erledigt link.js selbst): bleibt es ein Tipp, klickt das
+  // Abheben es an, statt eine Spur zu hinterlassen
+  let klick = null;                                        // pointerdown auf Anklickbarem, bis der Zeiger sich bewegt
   flaeche.addEventListener('pointerdown', e => {
     if (!zeigt(e)) return;                                 // Finger: Browser verschiebt/zoomt
     e.preventDefault();
     if (e.pointerType === 'pen') stiftUnten = true;
     flaeche.setPointerCapture(e.pointerId);
+    klick = e.button === 0 && window.TafelLink && TafelLink.unter(e.clientX, e.clientY, false) ? e : null;
     punkt = pos(e); const blatt = blattUnter(e);
     strich = {pkte: [inhalt(punkt, blatt)], blatt}; striche.push(strich); starten();
   });
   flaeche.addEventListener('pointermove', e => {
     if (!zeigt(e)) return;
+    if (klick && klick.pointerId === e.pointerId && !TafelLink.getippt(klick, e)) klick = null;
     const liste = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
     if (strich) (liste.length ? liste : [e]).forEach(c => strich.pkte.push(inhalt(pos(c), strich.blatt)));
     punkt = pos(e); starten();
@@ -493,6 +499,10 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   function absetzen(e) {
     if (!zeigt(e)) return;
     if (e.pointerType === 'pen') stiftUnten = false;
+    const k = klick && klick.pointerId === e.pointerId && e.type === 'pointerup' && TafelLink.getippt(klick, e)
+      && TafelLink.unter(e.clientX, e.clientY, false);
+    klick = null;
+    if (k) { striche = striche.filter(s => s !== strich); TafelLink.klicken(k, e.clientX, e.clientY); }
     if (strich) { letztesEnde = performance.now(); strich = null; }
     if (e.pointerType !== 'mouse') punkt = null;   // Pencil: Punkt verschwindet beim Absetzen
     starten();
@@ -516,7 +526,8 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
 }());
 
 /* --- Stift wie in Goodnotes: auf die Folien schreiben. Eine Zeichenflaeche liegt ueber dem Folienbereich (Reiter
-       und Werkzeuge bleiben bedienbar); solange der Stift an ist, faengt sie alle Klicks ab. Was geschrieben wurde,
+       und Werkzeuge bleiben bedienbar); solange der Stift an ist, faengt sie alles ab, nur ein kurzer Tipp auf etwas
+       Anklickbares darunter (Knopf, Link, Feld, Knoten einer Simulation ...) klickt es an (link.js). Was geschrieben wurde,
        bleibt je Folie stehen (auch beim Folienwechsel und mit Stift aus), bis es geloescht wird. Koordinaten relativ
        zum Rahmen der Folie (TafelFolien.basis, siehe rahmen()), damit die Schrift beim Vollbild/Groessenwechsel
        mitwandert. Jede fertige Aenderung meldet das Ereignis "tafel-schrift"; der Wirt merkt sich die Schrift dann
@@ -594,6 +605,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   const DICKEN = {stift: [3, 5, 9], radierer: [8, 18, 36], marker: [16, 36, 72]};
   const dicke = {stift: 1, radierer: 1, marker: 1};   // gewaehlte Stufe je Werkzeug (0 duenn, 1 mittel, 2 dick)
   let an = false, farbe = FARBEN[0][1], werkzeug = 'stift', strich = null, zeiger = null;
+  let wartet = null;                         // Stift auf Anklickbarem aufgesetzt (siehe pointerdown)
   let W = 1, H = 1;                          // Groesse der Zeichenflaechen = Folienbereich (px)
   let lasso = null;                          // {pfad: [[x, y] relativ], auswahl: Striche (null = wird noch gezogen), laenge}
   // Folien-Element -> Liste von Strichen {farbe, breite, pkte: [[x, y] relativ]}. Am Element, nicht an der Nummer:
@@ -1354,8 +1366,8 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
         if (rf) { const pr = rf.call(el); if (pr && pr.catch) pr.catch(() => {}); }
       }
     }
-    an = neu; strich = null; zeiger = null; lasso = null; gerade = null; linie = null; geste = null; ruhig();
-    flaeche.classList.remove('verschiebbar');
+    an = neu; strich = null; zeiger = null; lasso = null; gerade = null; linie = null; geste = null; wartet = null; ruhig();
+    flaeche.classList.remove('verschiebbar', 'klickbar');
     flaeche.classList.toggle('aktiv', an);
     palette.hidden = !an;
     knopf.setAttribute('aria-pressed', String(an));
@@ -1748,6 +1760,10 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
   const schreibt = e => e.pointerType !== 'touch';
   let stiftUnten = false;                                  // Pencil liegt auf (fuer Browser ohne Touch.touchType)
   let tipp = null;                                         // Finger liegt auf, solange eine Auswahl steht (Tipp = abwaehlen)
+  // Aufgesetzt auf etwas Anklickbarem (link.js; Finger erledigt link.js selbst): Erst wenn sich der Stift mehr als
+  // einen Tipp weit bewegt, beginnt der Strich (ab dem Aufsetzpunkt, mit jedem Werkzeug); hebt er vorher ab, klickt
+  // das Abheben es an. Eine Lasso-Auswahl liegt obenauf: Wer in ihr aufsetzt, verschiebt sie.
+  // wartet (oben): das pointerdown, solange es noch ein Klick werden kann
   flaeche.addEventListener('pointerdown', e => {
     if (!schreibt(e)) {                                    // Finger: Browser verschiebt/zoomt
       tipp = an && lasso && lasso.auswahl && !tipp ? {id: e.pointerId, x: e.clientX, y: e.clientY} : null;   // 2. Finger: kein Tipp
@@ -1757,6 +1773,13 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     e.preventDefault();
     if (e.pointerType === 'pen') stiftUnten = true;
     flaeche.setPointerCapture(e.pointerId);
+    flaeche.classList.remove('klickbar');
+    if (!(werkzeug === 'lasso' && getroffen(pos(e))) && window.TafelLink && TafelLink.unter(e.clientX, e.clientY, false)) {
+      wartet = e; return;
+    }
+    aufsetzen(e);
+  });
+  function aufsetzen(e) {                                  // der Strich (Lasso, Radierer, ...) beginnt bei e
     if (werkzeug === 'lasso') {
       const p = pos(e);
       if (getroffen(p)) { anfassen(p); return; }           // in der Auswahl: verschieben
@@ -1780,9 +1803,16 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     merken(striche().slice());
     striche().push(strich);
     weiter(strich, 0);
-  });
+  }
   flaeche.addEventListener('pointermove', e => {
     if (!schreibt(e)) return;
+    if (wartet && wartet.pointerId === e.pointerId) {      // auf Anklickbarem aufgesetzt: Klick oder doch ein Strich?
+      if (TafelLink.getippt(wartet, e)) return;
+      const e0 = wartet; wartet = null; aufsetzen(e0);
+    }
+    // Maus ohne Strich: ueber Anklickbarem zeigt der Zeiger, dass ein Klick durchgeht
+    if (an && e.pointerType === 'mouse' && !strich && !e.buttons && window.TafelLink)
+      flaeche.classList.toggle('klickbar', Boolean(TafelLink.unter(e.clientX, e.clientY, false)));
     if (an && werkzeug === 'radierer') { zeiger = pos(e); if (!strich) { malen('stift'); return; } }
     if (an && werkzeug === 'lasso' && !strich && lasso && lasso.auswahl && e.pointerType === 'mouse')
       flaeche.classList.toggle('verschiebbar', getroffen(pos(e)));   // Maus: Zeiger zeigt, wo man anfassen kann
@@ -1821,6 +1851,13 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
       return;
     }
     if (e.pointerType === 'pen') stiftUnten = false;
+    if (wartet && wartet.pointerId === e.pointerId) {      // auf Anklickbarem nur getippt: anklicken
+      const el = e.type === 'pointerup' && TafelLink.getippt(wartet, e) && TafelLink.unter(e.clientX, e.clientY, false);
+      wartet = null;
+      if (el) TafelLink.klicken(el, e.clientX, e.clientY);
+      if (e.pointerType !== 'mouse' && zeiger) { zeiger = null; malen('stift'); }
+      return;
+    }
     if (strich && strich.lasso) {            // setzt man vor dem Startpunkt ab, schliesst sich das Lasso von selbst
       const p = lasso.pfad, R = rahmen(), getippt = p.every(([x, y]) => Math.hypot((x - p[0][0]) * R.w, (y - p[0][1]) * R.h) < 8);
       const b = getippt && bildBei(p[0]);
@@ -1854,7 +1891,8 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
     if (verschoben) leisteSetzen();          // nach dem Verschieben wieder da
     if (e.pointerType !== 'mouse' && zeiger) { zeiger = null; malen('stift'); } };
   flaeche.addEventListener('pointerup', absetzen);
-  flaeche.addEventListener('pointerleave', e => { if (schreibt(e) && !strich) { zeiger = null; malen('stift'); } });
+  flaeche.addEventListener('pointerleave', e => {
+    if (schreibt(e) && !strich) { zeiger = null; flaeche.classList.remove('klickbar'); malen('stift'); } });
   flaeche.addEventListener('pointercancel', absetzen);
   flaeche.addEventListener('contextmenu', e => { if (an) e.preventDefault(); });
   ['selectstart', 'dragstart'].forEach(t => flaeche.addEventListener(t, e => { if (an) e.preventDefault(); }));
@@ -1904,7 +1942,7 @@ document.querySelectorAll('[data-action="beschreibung"]').forEach(knopf => {
       if (feldOffen) feldZu(); else if (einfuegenBei) einfuegenZu(); else if (lasso) abwaehlen(); else schalten(false);
     }
   });
-  document.addEventListener('tafel-folie', () => { strich = null; lasso = null; linie = null; geste = null; einfuegenZu(); malen(); verlaufKnoepfe(); markieren(); });
+  document.addEventListener('tafel-folie', () => { strich = null; lasso = null; linie = null; geste = null; wartet = null; einfuegenZu(); malen(); verlaufKnoepfe(); markieren(); });
   new ResizeObserver(groesse).observe(bereich);
   markieren();
   verlaufKnoepfe();
@@ -2185,36 +2223,63 @@ document.querySelectorAll('.blatt-texte').forEach(box => {
   window.TafelWischen = {wischbar, blaettern: r => blaettern(r)};   // wischbar: fuer den Test; blaettern: Pfeile der Reiterleiste
 }());
 
-/* --- Links antippen: Ein kurzer Finger-Tipp auf einen Link folgt ihm, auch wenn Stift oder Laser an sind. Deren
-       Flaechen liegen dann ueber der Seite und fangen alles ab; wie in Goodnotes schreiben und zeigen dort nur Pencil
-       und Maus (auch ueber einem Link), Finger nie - darum gehoert ihr kurzer Tipp dem Link darunter. Ohne Stift und
-       Laser tippt der Finger den Link selbst an (Browser), dafuer braucht es dieses Modul nicht.
-       Ein Link ist a[href] (Tafelbild: [Text](URL) im Text, Ziel ein neuer Tab) oder ein Element mit data-tafel-link,
-       dessen click der Wirt behandelt (myNotes: Sprung auf eine Seite im selben PDF). Getroffen ist nur, was oben
-       liegt: Liegt ueber dem Link etwas anderes (Knopf, Banner), passiert nichts.
-       Ein Tipp: ein Finger, hoechstens TIPP_PX bewegt, hoechstens TIPP_MS lang, kein anderer Handler hat die Geste
-       (Lineal: touchstart mit preventDefault). Gefolgt wird im touchend: Das ist eine Nutzergeste, ein neuer Tab darf
-       sich oeffnen. Der angetippte Link leuchtet kurz auf (tinte.css, .tafel-link-tipp). --- */
+/* --- Anklicken durch Stift und Laser hindurch: Sind Stift oder Laser an, liegen ihre Flaechen ueber der Seite (der
+       Laser auch ueber der Kopfzeile) und fangen alles ab. Trotzdem bleibt alles Anklickbare darunter bedienbar:
+       Links, Knoepfe, Reiter, Felder, Kaestchen, Knoten einer Simulation ... Ein kurzer Tipp - Finger, Pencil oder
+       Maus - darauf klickt es an; wer zieht, schreibt bzw. zeigt wie immer, auch quer ueber einen Knopf.
+       Anklickbar ist das oberste Element unter dem Punkt (ohne die Flaechen von Stift und Laser), wenn es (in) einem
+       Link, Knopf, Reiter, Feld oder Element mit data-tafel-link (dessen click der Wirt behandelt; myNotes: Sprung
+       im selben PDF) liegt oder den Mauszeiger "pointer" hat (so zeigt jede Simulation, was man anklicken kann).
+       Gesperrte Knoepfe und Felder sind nicht anklickbar. Liegt ueber dem Ziel etwas anderes, passiert nichts.
+       Finger (dieses Modul, Touch-Ereignisse): ein Finger, hoechstens TIPP_PX bewegt, hoechstens TIPP_MS lang, kein
+       anderer Handler hat die Geste (Lineal: touchstart mit preventDefault). Geklickt wird im touchend: Das ist eine
+       Nutzergeste, ein neuer Tab darf sich oeffnen, ein Feld bekommt die Tastatur.
+       Pencil und Maus (laser.js, stift.js): Setzt der Stift auf etwas Anklickbarem auf, wartet er, bis er sich mehr
+       als TIPP_PX bewegt (dann schreibt er ab dem Aufsetzpunkt); hebt er vorher ab, ist es ein Klick (pointerup:
+       ebenfalls Nutzergeste). Der Laser zeigt sofort und klickt beim Abheben, wenn er sich nicht bewegt hat.
+       Textfelder (Code-Editor der Python-Folien, SQL-Eingabe, Eingabefelder) nur per Finger (Nutzerwahl 15.12.2026):
+       Pencil und Maus setzen dort Punkte, radieren und kreisen ein wie frueher (unter(x, y, false)); sonst waere
+       auf einer Folie, die fast ganz Editor ist, jeder Punkt ein Klick und auf dem iPad ginge die Tastatur auf.
+       Das Angeklickte leuchtet kurz auf (tinte.css, .tafel-link-tipp). --- */
 (function () {
   'use strict';
   const FLAECHEN = '.stift-flaeche, .laser-flaeche';
-  const LINK = 'a[href], [data-tafel-link]';
-  const TIPP_PX = 10, TIPP_MS = 600, LEUCHTEN_MS = 400;
-  let tipp = null;
+  const KLICKBAR = 'a[href], button, [role=tab], [role=button], [role=link], [role=checkbox], [role=radio], input, ' +
+    'select, textarea, label, summary, [data-tafel-link], [contenteditable=""], [contenteditable=true]';
+  const TEXTFELD = 'textarea, [contenteditable=""], [contenteditable=true], input:not([type=button], [type=submit], ' +
+    '[type=reset], [type=checkbox], [type=radio], [type=file], [type=color], [type=image], [type=range])';
+  const FELD = `select, ${TEXTFELD}`;                    // bekommt beim Anklicken den Fokus statt eines click
+  const TIPP_PX = 10, TIPP_MS = 600, LEUCHTEN_MS = 400, DOPPEL_MS = 500;
+  let tipp = null, letzter = null;
 
-  // Oberstes Element unter dem Punkt ausser den Flaechen von Stift und Laser - ist es (in) ein(em) Link?
-  function linkUnter(x, y) {
+  // Oberstes Element unter dem Punkt ausser den Flaechen von Stift und Laser - ist es anklickbar? -> Element oder null.
+  // textfelder false (Pencil und Maus): ein Textfeld zaehlt nicht als anklickbar
+  function unter(x, y, textfelder = true) {
     for (const el of document.elementsFromPoint(x, y)) {
       if (el.matches(FLAECHEN)) continue;
-      return el.closest(LINK);
+      const k = el.closest(KLICKBAR);
+      if (k) return k.matches(':disabled') || (!textfelder && k.matches(TEXTFELD)) ? null : k;
+      return getComputedStyle(el).cursor === 'pointer' ? el : null;
     }
     return null;
   }
 
-  function folgen(a) {
-    a.classList.add('tafel-link-tipp');
-    setTimeout(() => a.classList.remove('tafel-link-tipp'), LEUCHTEN_MS);
-    a.click();
+  // Klickt el an (x, y: Client-px): Felder bekommen den Fokus (Auswahllisten klappen auf), alles andere einen click
+  // - HTML mit el.click() (Links folgen, Kaestchen schalten um; WebKit folgt einem selbst gebauten click auf einen
+  // Link nicht), SVG (Knoten, Kanten) mit einem gebauten -, zweimal kurz nacheinander auch einen dblclick.
+  function klicken(el, x, y) {
+    el.classList.add('tafel-link-tipp');
+    setTimeout(() => el.classList.remove('tafel-link-tipp'), LEUCHTEN_MS);
+    if (el.matches(FELD)) {
+      el.focus();
+      if (el.tagName === 'SELECT' && el.showPicker) try { el.showPicker(); } catch (_) { /* ohne Nutzergeste */ }
+      return;
+    }
+    const jetzt = performance.now(), doppelt = letzter && letzter.el === el && jetzt - letzter.zeit < DOPPEL_MS;
+    letzter = doppelt ? null : {el, zeit: jetzt};
+    const art = {bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y, button: 0};
+    if (el instanceof HTMLElement) el.click(); else el.dispatchEvent(new MouseEvent('click', {...art, detail: doppelt ? 2 : 1}));
+    if (doppelt && el.isConnected) el.dispatchEvent(new MouseEvent('dblclick', {...art, detail: 2}));
   }
 
   const finger = (liste, id) => [...liste].find(t => t.identifier === id);
@@ -2235,14 +2300,16 @@ document.querySelectorAll('.blatt-texte').forEach(box => {
     if (!t || e.touches.length || e.timeStamp - t.zeit > TIPP_MS) return;
     const c = finger(e.changedTouches, t.id);
     if (!c || Math.hypot(c.clientX - t.x, c.clientY - t.y) > TIPP_PX) return;
-    const a = linkUnter(c.clientX, c.clientY);
-    if (!a) return;
+    const el = unter(c.clientX, c.clientY);
+    if (!el) return;
     if (e.cancelable) e.preventDefault();          // kein nachgestellter Klick auf die Flaeche
-    folgen(a);
+    klicken(el, c.clientX, c.clientY);
   }, {passive: false});
   document.addEventListener('touchcancel', () => { tipp = null; });
 
-  window.TafelLink = {unter: linkUnter};            // fuer Tests: welcher Link liegt an (x, y)?
+  // fuer laser.js und stift.js: unter(x, y, textfelder), klicken(el, x, y), getippt(a, b): blieb der Zeiger von a bis
+  // b ein Tipp?
+  window.TafelLink = {unter, klicken, getippt: (a, b) => Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY) <= TIPP_PX};
 }());
 
 /* --- Plus-Knopf (TafelPlus): Ein Tipp oeffnet ein kleines Menue unter dem Knopf mit "Hochformat" und "Querformat"
